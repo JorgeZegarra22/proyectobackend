@@ -12,4 +12,6 @@ public interface IRazaService {
     List<Raza> searchAll();
     void updateRaza(Long id, RazaDTO razaDTO);
     void deleteRaza(Long id);
+    List<Raza> findByEspecieId(Long especieId);
+
 }

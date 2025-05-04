@@ -107,6 +107,10 @@ public class SecurityConfig {
                         // Permitir que cualquier usuario autenticado actualice su perfil
                         .requestMatchers(HttpMethod.PUT, "/usuario/perfil").authenticated()
 
+                        //Permitir a usuarios autenticados crear y editar sus mascotas
+                        .requestMatchers(HttpMethod.POST, "/mascota/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/mascota/**").authenticated()
+
                         // Solo ADMIN puede usar POST, PUT, DELETE en /usuario/**
                         .requestMatchers(HttpMethod.POST, "/usuario/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/usuario/**").hasRole("ADMIN")

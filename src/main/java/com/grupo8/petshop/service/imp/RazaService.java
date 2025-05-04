@@ -95,4 +95,10 @@ public class RazaService implements IRazaService {
                 raza.getEspecie().getEspecieId()
         );
     }
+
+    @Override
+    public List<Raza> findByEspecieId(Long especieId) {
+        return razaRepository.findByEspecie_EspecieId(especieId);
+    }
+
 }

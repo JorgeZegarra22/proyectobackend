@@ -64,4 +64,10 @@ public class RazaController {
             return new ResponseEntity<>("{\"message\": \"raza no encontrada\"}", HttpStatus.NOT_FOUND);
         }
     }
+
+    @GetMapping("/especie/{id}")
+    public ResponseEntity<List<Raza>> traerPorEspecie(@PathVariable("id") Long especieId) {
+        List<Raza> razasFiltradas = razaService.findByEspecieId(especieId);
+        return ResponseEntity.ok(razasFiltradas);
+    }
 }
