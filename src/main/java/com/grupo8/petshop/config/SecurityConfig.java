@@ -39,12 +39,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/servicio/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/talla/**").permitAll()
 
+                        .requestMatchers(HttpMethod.POST, "/pago/**").hasRole("CLIENTE")
+
                         // Solo ADMIN puede usar POST, PUT, DELETE en /producto/**
                         .requestMatchers(HttpMethod.POST, "/producto/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/producto/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/producto/**").hasRole("ADMIN")
 
                         // Solo ADMIN puede usar POST, PUT, DELETE en /variante/**
+                        .requestMatchers(HttpMethod.GET, "/variante/stock-bajo").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/variante/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/variante/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/variante/**").hasRole("ADMIN")
@@ -106,6 +109,8 @@ public class SecurityConfig {
 
                         // Permitir que cualquier usuario autenticado actualice su perfil
                         .requestMatchers(HttpMethod.PUT, "/usuario/perfil").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/usuario/favorito/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/usuario/favorito/**").authenticated()
 
                         //Permitir a usuarios autenticados crear y editar sus mascotas
                         .requestMatchers(HttpMethod.POST, "/mascota/**").authenticated()
@@ -126,6 +131,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/mascota/**").hasAnyRole("ADMIN", "CLIENTE")
                         .requestMatchers(HttpMethod.PUT, "/mascota/**").hasAnyRole("ADMIN", "CLIENTE")
                         .requestMatchers(HttpMethod.DELETE, "/mascota/**").hasAnyRole("ADMIN", "CLIENTE")
+
+                        .requestMatchers(HttpMethod.GET, "/pedido").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/pedido/usuario/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/pedido/**").hasRole("ADMIN")
 
 
                         // Todo lo demás requiere autenticación

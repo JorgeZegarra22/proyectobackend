@@ -1,7 +1,7 @@
 package com.grupo8.petshop.service.imp;
 
-import com.grupo8.petshop.dto.ProductoDTO;
-import com.grupo8.petshop.dto.UsuarioDTO;
+import com.grupo8.petshop.dto.entidades.ProductoDTO;
+import com.grupo8.petshop.dto.entidades.UsuarioDTO;
 import com.grupo8.petshop.entity.Producto;
 import com.grupo8.petshop.entity.Usuario;
 import com.grupo8.petshop.repository.IProductoRepository;
@@ -118,12 +118,11 @@ public class UsuarioService implements IUsuarioService {
 
     // Agregar favorito
     @Override
-    public Optional<Usuario> addFavorite(Long usuarioId, Long productoId) {
-        Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+    public Optional<Usuario> addFavorite( Long productoId) {
+        Usuario usuario = getUsuarioAutenticado();
         Optional<Producto> productoOpt = productoRepository.findById(productoId);
 
-        if (usuarioOpt.isPresent() && productoOpt.isPresent()) {
-            Usuario usuario = usuarioOpt.get();
+        if (productoOpt.isPresent()) {
             Producto producto = productoOpt.get();
 
             if (!usuario.getFavoritos().contains(producto)) {
@@ -137,12 +136,11 @@ public class UsuarioService implements IUsuarioService {
 
     // Eliminar favorito
     @Override
-    public Optional<Usuario> removeFavorite(Long usuarioId, Long productoId) {
-        Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+    public Optional<Usuario> removeFavorite( Long productoId) {
+        Usuario usuario = getUsuarioAutenticado();
         Optional<Producto> productoOpt = productoRepository.findById(productoId);
 
-        if (usuarioOpt.isPresent() && productoOpt.isPresent()) {
-            Usuario usuario = usuarioOpt.get();
+        if (productoOpt.isPresent()) {
             Producto producto = productoOpt.get();
 
             if (usuario.getFavoritos().contains(producto)) {

@@ -1,6 +1,6 @@
 package com.grupo8.petshop.service.imp;
 
-import com.grupo8.petshop.dto.LoteDTO;
+import com.grupo8.petshop.dto.entidades.LoteDTO;
 import com.grupo8.petshop.entity.Compra;
 import com.grupo8.petshop.entity.Lote;
 import com.grupo8.petshop.entity.Variante;
@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class LoteService implements ILoteService {
@@ -109,6 +108,11 @@ public class LoteService implements ILoteService {
         }
         if (loteDTO.getFechaFabricacion() != null) {
             lote.setFechaFabricacion(loteDTO.getFechaFabricacion());
+        }
+        if(loteDTO.isDeleted() && !lote.isDeleted()){
+            deleteLote(loteDTO.getVarianteId());
+        }else{
+            lote.setDeleted(loteDTO.isDeleted());
         }
 
         loteRepository.save(lote);

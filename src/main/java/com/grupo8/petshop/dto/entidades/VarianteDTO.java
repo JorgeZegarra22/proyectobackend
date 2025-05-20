@@ -1,8 +1,8 @@
-package com.grupo8.petshop.dto;
+package com.grupo8.petshop.dto.entidades;
 
+import jakarta.persistence.Column;
 import lombok.*;
 
-import java.util.List;
 import java.util.Set;
 
 @Getter
@@ -17,6 +17,7 @@ public class VarianteDTO {
     private Long pesoId;
     private float precioOriginal;
     private float precioOferta;
+    private int stockMinimo;
     private Set<String> imagenes;
     private boolean isDeleted;
 }
