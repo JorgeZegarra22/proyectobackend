@@ -1,13 +1,19 @@
 package com.grupo8.petshop.service.imp;
 
 import com.grupo8.petshop.dto.entidades.PedidoDTO;
+import com.grupo8.petshop.entity.DetallePedido;
 import com.grupo8.petshop.entity.Mascota;
 import com.grupo8.petshop.entity.Pedido;
 import com.grupo8.petshop.entity.Usuario;
+import com.grupo8.petshop.repository.IDetallePedidoRepository;
 import com.grupo8.petshop.repository.IPedidoRepository;
 import com.grupo8.petshop.repository.IUsuarioRepository;
 import com.grupo8.petshop.service.IPedidoService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -22,6 +28,10 @@ public class PedidoService implements IPedidoService {
 
     @Autowired
     private IUsuarioRepository usuarioRepository;
+    @Autowired
+    private IDetallePedidoRepository detallePedidoRepository;
+    @Autowired
+    private PdfService pdfService;
 
 
     public PedidoService(IPedidoRepository pedidoRepository) {
@@ -84,5 +94,22 @@ public class PedidoService implements IPedidoService {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
         return pedidoRepository.findByUsuario(usuario);
+    }
+
+
+
+    @Override
+    public ResponseEntity<byte[]> generarComprobantePDFResponse(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findById(pedidoId)
+                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
+
+        List<DetallePedido> detalles = detallePedidoRepository.findByPedido(pedido);
+        byte[] pdfBytes = pdfService.generarComprobantePDF(pedido, detalles);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDispositionFormData("attachment", "comprobante_" + pedidoId + ".pdf");
+
+        return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
     }
 }

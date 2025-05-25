@@ -15,8 +15,12 @@ import com.mercadopago.client.preference.PreferenceRequest;
 import com.mercadopago.resources.payment.Payment;
 import com.mercadopago.resources.preference.Preference;
 import com.grupo8.petshop.dto.utils.CartItemDTO;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 
@@ -37,6 +41,8 @@ public class PaymentService {
     private final IPedidoRepository pedidoRepository;
     private final IDetallePedidoRepository detallePedidoRepository;
     private final IHistorialInteraccionRepository historialInteraccionRepository;
+    private final JavaMailSender mailSender;
+    private final PdfService pdfService;
 
     public String crearPreferencia(List<CartItemDTO> carrito) throws Exception {
 
@@ -182,6 +188,22 @@ public class PaymentService {
             // Guardar los cambios en los lotes
             loteRepository.saveAll(lotesWithVariante);
         }
+
+        List<DetallePedido> detalles = detallePedidoRepository.findByPedido(pedido);
+        byte[] pdfBytes = pdfService.generarComprobantePDF(pedido, detalles);
+
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true);
+        String clienteEmail = usuario.getCorreo();
+        helper.setTo(clienteEmail);
+        helper.setSubject("Comprobante de Pedido #" + pedido.getPedidoId());
+        helper.setText("Gracias por su compra. Adjuntamos el comprobante.");
+
+        ByteArrayResource pdfAdjunto = new ByteArrayResource(pdfBytes);
+        helper.addAttachment("comprobante.pdf", pdfAdjunto);
+
+        mailSender.send(message);
+
 
         return "Pago exitoso y pedido registrado con ID: " + pedido.getPedidoId();
     }

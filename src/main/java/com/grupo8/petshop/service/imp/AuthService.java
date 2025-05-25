@@ -59,7 +59,7 @@ public class AuthService implements IAuthService {
         if (!usuario.getVerificado())
             throw new RuntimeException("Cuenta no verificada");
 
-        String accessToken = jwtUtil.generateAccessToken(usuario.getUsuarioId(), usuario.getNombre(), usuario.getCorreo(), usuario.getRol().toString());
+        String accessToken = jwtUtil.generateAccessToken(usuario.getUsuarioId(), usuario.getNombre(), usuario.getCorreo(), usuario.getRol().toString(), usuario.getImagenPerfil());
         String refreshToken = jwtUtil.generateRefreshToken(usuario.getCorreo(), usuario);
 
         // Opcional: guardar refreshToken en la DB
@@ -101,7 +101,8 @@ public class AuthService implements IAuthService {
                 usuario.getUsuarioId(),
                 usuario.getNombre(),
                 usuario.getCorreo(),
-                usuario.getRol().toString()
+                usuario.getRol().toString(),
+                usuario.getImagenPerfil()
         );
 
         return new LoginResponse(newAccessToken, refreshToken);
@@ -115,7 +116,7 @@ public class AuthService implements IAuthService {
             helper.setTo(usuario.getCorreo());
             helper.setSubject("Código de verificación");
 
-            String logoUrl = "https://scontent.flim15-2.fna.fbcdn.net/v/t39.30808-6/459579588_122177535992191073_6501808402919543674_n.jpg?_nc_cat=107&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=BaapdhfNksgQ7kNvwF8GGWI&_nc_oc=AdnoIS82uAvYM6oqKshcK0a2Tlbfzb8VXYqoHotnqFQUSfMZggl1OZvixMRhoyyWdE7iAV4saFwxPqQQDiLIauM2&_nc_zt=23&_nc_ht=scontent.flim15-2.fna&_nc_gid=eXYZYkffa5lGcgIpUaJrcg&oh=00_AfG4MDSuUe0f7IyYvlfYcadQNrtWR69YbEsFGg31aWHpAA&oe=681CA409"; // Cambia esto por la URL de tu logo
+            String logoUrl = "https://res.cloudinary.com/ddtz2boqw/image/upload/v1745529309/dbjxdgsikqwgftwivc96.png";
 
             String contenidoHtml = "<div style=\"font-family: Arial, sans-serif; color: #333;\">"
                     + "<img src=\"" + logoUrl + "\" alt=\"Logo\" style=\"width: 150px; margin-bottom: 20px;\"/>"

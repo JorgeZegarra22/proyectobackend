@@ -4,6 +4,7 @@ import com.grupo8.petshop.dto.utils.ProductoMasVendidoDTO;
 import com.grupo8.petshop.dto.utils.VentasProductoDTO;
 import com.grupo8.petshop.entity.Compra;
 import com.grupo8.petshop.entity.DetallePedido;
+import com.grupo8.petshop.entity.Pedido;
 import com.grupo8.petshop.entity.Variante;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -47,4 +48,6 @@ ORDER BY SUM(p.subtotal) DESC
     List<VentasProductoDTO> obtenerVentasPorProductoYCategoria(@Param("start") LocalDateTime start,
                                                                @Param("end") LocalDateTime end);
     List<DetallePedido> findByVarianteAndPedido_FechaRegistroAfter(Variante variante, LocalDateTime fecha);
+
+    List<DetallePedido> findByPedido (Pedido pedido);
 }

@@ -4,8 +4,12 @@ import com.grupo8.petshop.dto.entidades.PedidoDTO;
 import com.grupo8.petshop.entity.Pedido;
 import com.grupo8.petshop.entity.Variante;
 import com.grupo8.petshop.service.IPedidoService;
+import com.grupo8.petshop.service.imp.PdfService;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -61,5 +65,10 @@ public class PedidoController {
     public ResponseEntity<List<Pedido>> getPedidosByUsuario(@PathVariable Long usuarioId) {
         List<Pedido> pedidos = pedidoService.searchByUsuario(usuarioId);
         return ResponseEntity.ok(pedidos);
+    }
+
+    @GetMapping("/comprobante/{id}")
+    public ResponseEntity<byte[]> descargarComprobante(@PathVariable Long id) {
+        return pedidoService.generarComprobantePDFResponse(id);
     }
 }
