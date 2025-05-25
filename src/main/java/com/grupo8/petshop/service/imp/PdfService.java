@@ -2,6 +2,7 @@ package com.grupo8.petshop.service.imp;
 
 import com.grupo8.petshop.entity.DetallePedido;
 import com.grupo8.petshop.entity.Pedido;
+import com.grupo8.petshop.util.ModoEntrega;
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.itextpdf.text.pdf.PdfPTable;
@@ -74,6 +75,21 @@ public class PdfService {
 
             infoPedido.addCell(crearCelda("Total:", subTituloFont, BaseColor.WHITE, secondaryColor, Element.ALIGN_LEFT));
             infoPedido.addCell(crearCelda("S/ " + pedido.getMontoTotal(), normalFont, BaseColor.BLACK, BaseColor.WHITE, Element.ALIGN_LEFT));
+
+            // Modo de entrega
+            infoPedido.addCell(crearCelda("Modo de Entrega:", subTituloFont, BaseColor.WHITE, secondaryColor, Element.ALIGN_LEFT));
+            infoPedido.addCell(crearCelda(pedido.getModoEntrega().toString(), normalFont, BaseColor.BLACK, BaseColor.WHITE, Element.ALIGN_LEFT));
+
+// Si el modo es ENVIO, mostrar dirección
+            if (pedido.getModoEntrega() == ModoEntrega.ENVIO && pedido.getDireccionEnvio() != null) {
+                infoPedido.addCell(crearCelda("Dirección de Envío:", subTituloFont, BaseColor.WHITE, secondaryColor, Element.ALIGN_LEFT));
+                infoPedido.addCell(crearCelda(pedido.getDireccionEnvio(), normalFont, BaseColor.BLACK, BaseColor.WHITE, Element.ALIGN_LEFT));
+            }
+
+// Estado del pedido
+            infoPedido.addCell(crearCelda("Estado del Pedido:", subTituloFont, BaseColor.WHITE, secondaryColor, Element.ALIGN_LEFT));
+            infoPedido.addCell(crearCelda(pedido.getEstadoPedido().toString(), normalFont, BaseColor.BLACK, BaseColor.WHITE, Element.ALIGN_LEFT));
+
 
             document.add(infoPedido);
 
