@@ -1,22 +1,17 @@
 package com.grupo8.petshop.service.imp;
 
-<<<<<<< HEAD
 import com.grupo8.petshop.dto.entidades.PedidoDTO;
+import com.grupo8.petshop.dto.entidades.PedidoHistorialDTO;
 import com.grupo8.petshop.entity.DetallePedido;
-import com.grupo8.petshop.entity.Mascota;
 import com.grupo8.petshop.entity.Pedido;
 import com.grupo8.petshop.entity.Usuario;
 import com.grupo8.petshop.repository.IDetallePedidoRepository;
 import com.grupo8.petshop.repository.IPedidoRepository;
 import com.grupo8.petshop.repository.IUsuarioRepository;
-=======
-import com.grupo8.petshop.dto.entidades.*;
-import com.grupo8.petshop.entity.*;
-import com.grupo8.petshop.repository.*;
->>>>>>> origin/nombre-historia20
+import com.grupo8.petshop.repository.PedidoRepositoryCustom;
 import com.grupo8.petshop.service.IPedidoService;
-import com.grupo8.petshop.service.imp.NotificacionService;
-import com.grupo8.petshop.util.*;
+import com.grupo8.petshop.util.EstadoPedido;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -25,25 +20,24 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
+
 
 @Service
 public class PedidoService implements IPedidoService {
-
     private final IPedidoRepository pedidoRepository;
-    private final PedidoRepositoryCustom pedidoRepositoryCustom;
-    private final NotificacionService notificacionService;
-    private final IUsuarioRepository usuarioRepository;
 
     @Autowired
-<<<<<<< HEAD
     private IUsuarioRepository usuarioRepository;
+
+    @Autowired
+    private PedidoRepositoryCustom pedidoRepositoryCustom;
+    @Autowired
+    private NotificacionService notificacionService;
     @Autowired
     private IDetallePedidoRepository detallePedidoRepository;
     @Autowired
@@ -51,16 +45,7 @@ public class PedidoService implements IPedidoService {
 
 
     public PedidoService(IPedidoRepository pedidoRepository) {
-=======
-    public PedidoService(IPedidoRepository pedidoRepository,
-                         PedidoRepositoryCustom pedidoRepositoryCustom,
-                         NotificacionService notificacionService,
-                         IUsuarioRepository usuarioRepository) {
->>>>>>> origin/nombre-historia20
         this.pedidoRepository = pedidoRepository;
-        this.pedidoRepositoryCustom = pedidoRepositoryCustom;
-        this.notificacionService = notificacionService;
-        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -73,17 +58,21 @@ public class PedidoService implements IPedidoService {
         return pedidoRepository.findAll();
     }
 
-    @Override
-    @Transactional
-    public void updatePedido(Long id, PedidoDTO pedidoDTO) {
-        Pedido pedido = pedidoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
 
-        EstadoPedido estadoAnterior = pedido.getEstadoPedido();
+
+    @Override
+    public void updatePedido(Long id, PedidoDTO pedidoDTO) {
+        Optional<Pedido> pedidoOpt = pedidoRepository.findById(id);
+        if (pedidoOpt.isEmpty()) {
+            throw new RuntimeException("Pedido no encontrado");
+        }
+
+        Pedido pedido = pedidoOpt.get();
 
         if (pedidoDTO.getEstadoPedido() != null) {
             pedido.setEstadoPedido(pedidoDTO.getEstadoPedido());
         }
+
         if (pedidoDTO.getProgresoEntrega() != null) {
             pedido.setProgresoEntrega(pedidoDTO.getProgresoEntrega());
         }
@@ -91,24 +80,25 @@ public class PedidoService implements IPedidoService {
             pedido.setTiempoEstimadoEntrega(pedidoDTO.getTiempoEstimadoEntrega());
         }
 
-        Pedido pedidoActualizado = pedidoRepository.save(pedido);
-
-        if (pedidoDTO.getEstadoPedido() != null && !pedidoDTO.getEstadoPedido().equals(estadoAnterior)) {
-            notificarCambioEstado(pedidoActualizado, estadoAnterior);
-        }
+        pedidoRepository.save(pedido);
     }
+
 
     @Override
     public List<Pedido> searchByUsuario(Long usuarioId) {
-        Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+        if (usuarioOpt.isEmpty()) {
+            throw new RuntimeException("Usuario no encontrado");
+        }
+
+        Usuario usuario = usuarioOpt.get();
         return pedidoRepository.findByUsuario(usuario);
     }
 
     @Override
     public List<Pedido> obtenerPedidosDelUsuarioAutenticado() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String correoUsuario = authentication.getName();
+        String correoUsuario = authentication.getName(); // el 'correo' fue puesto como subject en el token
 
         Usuario usuario = usuarioRepository.findByCorreo(correoUsuario)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
@@ -117,7 +107,6 @@ public class PedidoService implements IPedidoService {
     }
 
 
-<<<<<<< HEAD
 
     @Override
     public ResponseEntity<byte[]> generarComprobantePDFResponse(Long pedidoId) {
@@ -133,30 +122,6 @@ public class PedidoService implements IPedidoService {
 
         return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
     }
-}
-=======
-    @Override
-    public List<PedidoHistorialDTO> obtenerHistorialCompleto(Long usuarioId) {
-        validarUsuario(usuarioId);
-        List<Pedido> pedidos = pedidoRepositoryCustom.findByUsuarioIdWithDetails(usuarioId);
-        return convertirAHistorialDTO(pedidos);
-    }
-
-    @Override
-    public List<PedidoHistorialDTO> filtrarPedidos(Long usuarioId, EstadoPedido estado,
-                                                   LocalDateTime fechaInicio, LocalDateTime fechaFin) {
-        validarUsuario(usuarioId);
-        List<Pedido> pedidos = pedidoRepositoryCustom.findByUsuarioIdAndFilters(
-                usuarioId, estado, fechaInicio, fechaFin);
-        return convertirAHistorialDTO(pedidos);
-    }
-
-    @Override
-    public PedidoHistorialDTO obtenerDetallePedido(Long pedidoId) {
-        Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
-        return mapearADto(pedido);
-    }
 
     private void validarUsuario(Long usuarioId) {
         if (!usuarioRepository.existsById(usuarioId)) {
@@ -164,13 +129,9 @@ public class PedidoService implements IPedidoService {
         }
     }
 
-    private List<PedidoHistorialDTO> convertirAHistorialDTO(List<Pedido> pedidos) {
-        return pedidos.stream()
-                .map(this::mapearADto)
-                .collect(Collectors.toList());
-    }
     @Transactional(readOnly = true)
     private PedidoHistorialDTO mapearADto(Pedido pedido) {
+        List<DetallePedido> detalles = pedidoRepositoryCustom.findDetallesByPedidoId(pedido.getPedidoId());
         return PedidoHistorialDTO.builder()
                 .pedidoId(pedido.getPedidoId())
                 .codigoPedido("PED-" + pedido.getPedidoId())
@@ -183,7 +144,7 @@ public class PedidoService implements IPedidoService {
                 .estadoPedido(pedido.getEstadoPedido())
                 .tiempoEstimadoEntrega(pedido.getTiempoEstimadoEntrega())
                 .progresoEntrega(pedido.getProgresoEntrega())
-                .productos(convertirDetalles(pedido.getDetalles()))
+                .productos(convertirDetalles(detalles))
                 .build();
     }
 
@@ -212,5 +173,35 @@ public class PedidoService implements IPedidoService {
                 pedido.getPedidoId()
         );
     }
+
+    private List<PedidoHistorialDTO> convertirAHistorialDTO(List<Pedido> pedidos) {
+        return pedidos.stream()
+                .map(this::mapearADto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PedidoHistorialDTO> obtenerHistorialCompleto(Long usuarioId) {
+        validarUsuario(usuarioId);
+        List<Pedido> pedidos = pedidoRepositoryCustom.findByUsuarioId(usuarioId);
+        return convertirAHistorialDTO(pedidos);
+    }
+
+    @Override
+    public List<PedidoHistorialDTO> filtrarPedidos(Long usuarioId, EstadoPedido estado,
+                                                   LocalDateTime fechaInicio, LocalDateTime fechaFin) {
+        validarUsuario(usuarioId);
+        List<Pedido> pedidos = pedidoRepositoryCustom.findByUsuarioIdAndFilters(
+                usuarioId, estado, fechaInicio, fechaFin);
+        return convertirAHistorialDTO(pedidos);
+    }
+
+    @Override
+    public PedidoHistorialDTO obtenerDetallePedido(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findById(pedidoId)
+                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
+        return mapearADto(pedido);
+    }
+
+
 }
->>>>>>> origin/nombre-historia20

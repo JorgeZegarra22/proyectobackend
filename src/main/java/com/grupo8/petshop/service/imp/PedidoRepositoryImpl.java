@@ -1,5 +1,6 @@
 package com.grupo8.petshop.service.imp;
 
+import com.grupo8.petshop.entity.DetallePedido;
 import com.grupo8.petshop.entity.Pedido;
 import com.grupo8.petshop.repository.PedidoRepositoryCustom;
 import com.grupo8.petshop.util.EstadoPedido;
@@ -18,15 +19,15 @@ public class PedidoRepositoryImpl implements PedidoRepositoryCustom {
 
     private final EntityManager em;
 
+    // En repositorio custom:
+
     @Override
-    public List<Pedido> findByUsuarioIdWithDetails(Long usuarioId) {
+    public List<Pedido> findByUsuarioId(Long usuarioId) {
         return em.createQuery("""
-            SELECT DISTINCT p FROM Pedido p
-            LEFT JOIN FETCH p.detalles d
-            LEFT JOIN FETCH d.producto
-            WHERE p.usuario.usuarioId = :usuarioId
-            ORDER BY p.fechaRegistro DESC
-            """, Pedido.class)
+        SELECT p FROM Pedido p
+        WHERE p.usuario.usuarioId = :usuarioId
+        ORDER BY p.fechaRegistro DESC
+        """, Pedido.class)
                 .setParameter("usuarioId", usuarioId)
                 .getResultList();
     }
@@ -37,7 +38,6 @@ public class PedidoRepositoryImpl implements PedidoRepositoryCustom {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Pedido> cq = cb.createQuery(Pedido.class);
         Root<Pedido> pedido = cq.from(Pedido.class);
-        pedido.fetch("detalles", JoinType.LEFT).fetch("producto", JoinType.LEFT);
 
         List<Predicate> predicates = new ArrayList<>();
         predicates.add(cb.equal(pedido.get("usuario").get("usuarioId"), usuarioId));
@@ -55,4 +55,16 @@ public class PedidoRepositoryImpl implements PedidoRepositoryCustom {
 
         return em.createQuery(cq).getResultList();
     }
+
+    // Nuevo método para buscar detalles por pedidoId con fetch producto:
+    public List<DetallePedido> findDetallesByPedidoId(Long pedidoId) {
+        return em.createQuery("""
+        SELECT d FROM DetallePedido d
+        JOIN FETCH d.producto
+        WHERE d.pedido.pedidoId = :pedidoId
+        """, DetallePedido.class)
+                .setParameter("pedidoId", pedidoId)
+                .getResultList();
+    }
+
 }

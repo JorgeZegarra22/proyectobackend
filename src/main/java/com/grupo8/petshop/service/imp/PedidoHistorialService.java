@@ -15,7 +15,7 @@ public class PedidoHistorialService {
     private final PedidoRepositoryCustom pedidoRepositoryCustom;
 
     public List<PedidoHistorialDTO> obtenerHistorialCompleto(Long usuarioId) {
-        List<Pedido> pedidos = pedidoRepositoryCustom.findByUsuarioIdWithDetails(usuarioId);
+        List<Pedido> pedidos = pedidoRepositoryCustom.findByUsuarioId(usuarioId);
         return convertirADTO(pedidos);
     }
 
