@@ -38,4 +38,6 @@ public class DetallePedido {
 
     @Column(nullable = false)
     private float subtotal;
+
+
 }

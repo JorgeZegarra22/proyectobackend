@@ -35,6 +35,8 @@ public class Producto {
     @JoinColumn(name = "categoria_id", nullable = true)
     private Categoria categoria;
 
+
+
     @ManyToMany
     @JoinTable(
             name = "producto_etiqueta",
