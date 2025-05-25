@@ -11,6 +11,7 @@ import com.grupo8.petshop.repository.IUsuarioRepository;
 import com.grupo8.petshop.repository.PedidoRepositoryCustom;
 import com.grupo8.petshop.service.IPedidoService;
 import com.grupo8.petshop.util.EstadoPedido;
+import com.grupo8.petshop.util.ProgresoEntrega;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -69,6 +70,9 @@ public class PedidoService implements IPedidoService {
 
         Pedido pedido = pedidoOpt.get();
 
+        ProgresoEntrega progresoAnterior = pedido.getProgresoEntrega();
+        EstadoPedido estadoAnterior = pedido.getEstadoPedido();
+
         if (pedidoDTO.getEstadoPedido() != null) {
             pedido.setEstadoPedido(pedidoDTO.getEstadoPedido());
         }
@@ -76,12 +80,41 @@ public class PedidoService implements IPedidoService {
         if (pedidoDTO.getProgresoEntrega() != null) {
             pedido.setProgresoEntrega(pedidoDTO.getProgresoEntrega());
         }
+
         if (pedidoDTO.getTiempoEstimadoEntrega() != null && !pedidoDTO.getTiempoEstimadoEntrega().isEmpty()) {
             pedido.setTiempoEstimadoEntrega(pedidoDTO.getTiempoEstimadoEntrega());
         }
 
         pedidoRepository.save(pedido);
+
+        // Notificaciones por progreso entrega
+        if (progresoAnterior != ProgresoEntrega.EN_CAMINO &&
+                pedido.getProgresoEntrega() == ProgresoEntrega.EN_CAMINO) {
+            String mensaje = "Tu pedido está en camino. Tiempo estimado de entrega: " +
+                    (pedido.getTiempoEstimadoEntrega() != null ? pedido.getTiempoEstimadoEntrega() : "no especificado");
+            notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
+        }
+
+        // Notificaciones por estado de pedido
+        if (estadoAnterior != pedido.getEstadoPedido()) {
+            String mensaje = switch (pedido.getEstadoPedido()) {
+                case COMPLETADO -> "Tu pedido se ha completado exitosamente. ¡Gracias por tu compra!";
+                case CANCELADO -> "Tu pedido ha sido cancelado. Contáctanos si necesitas más información.";
+                default -> null;
+            };
+            if (mensaje != null) {
+                notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
+            }
+        }
+
+        // También puedes notificar si progresoEntrega == ENTREGADO
+        if (progresoAnterior != ProgresoEntrega.ENTREGADO &&
+                pedido.getProgresoEntrega() == ProgresoEntrega.ENTREGADO) {
+            String mensaje = "Tu pedido ha sido entregado. ¡Esperamos que lo disfrutes!";
+            notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
+        }
     }
+
 
 
     @Override
