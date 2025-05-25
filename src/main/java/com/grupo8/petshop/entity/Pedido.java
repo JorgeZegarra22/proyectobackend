@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "PEDIDO")
@@ -50,4 +51,7 @@ public class Pedido {
 
     @Enumerated(EnumType.STRING)
     private ProgresoEntrega progresoEntrega; // EN_ESPERA, EN_CAMINO, ENTREGADO
+
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<DetallePedido> detalles;
 }
