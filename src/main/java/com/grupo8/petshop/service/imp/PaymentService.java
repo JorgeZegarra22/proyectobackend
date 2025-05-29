@@ -175,11 +175,14 @@ public class PaymentService {
             List<Lote> lotesWithVariante = loteRepository.findByVarianteAndIsDeletedFalse(variante);
             // Marcar todas las lotes asociadas como eliminadas lógicamente
             for (Lote lote : lotesWithVariante) {
-                if(lote.getFechaVencimiento().isAfter(LocalDate.now()) && lote.getStock() > 0){
-                    if(cantidadNecesaria > lote.getStock()){
+                boolean noVence = lote.getFechaVencimiento() == null;
+                boolean noHaVencido = noVence || lote.getFechaVencimiento().isAfter(LocalDate.now());
+
+                if (noHaVencido && lote.getStock() > 0) {
+                    if (cantidadNecesaria > lote.getStock()) {
                         cantidadNecesaria -= lote.getStock();
                         lote.setStock(0);
-                    }else{
+                    } else {
                         lote.setStock(lote.getStock() - cantidadNecesaria);
                         break;
                     }

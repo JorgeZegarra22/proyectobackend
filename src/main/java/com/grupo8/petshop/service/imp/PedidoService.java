@@ -85,6 +85,10 @@ public class PedidoService implements IPedidoService {
             pedido.setTiempoEstimadoEntrega(pedidoDTO.getTiempoEstimadoEntrega());
         }
 
+        if (pedidoDTO.getFechaRegistro() != null) {
+            pedido.setFechaRegistro(pedidoDTO.getFechaRegistro());
+        }
+
         pedidoRepository.save(pedido);
 
         // Notificaciones por progreso entrega
