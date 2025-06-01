@@ -22,12 +22,13 @@ public class JwtUtil {
 
     private final IUsuarioRepository IUsuarioRepository;
 
-    public String generateAccessToken(Long usuarioId, String nombre, String correo, String rol) {
+    public String generateAccessToken(Long usuarioId, String nombre, String correo, String rol, String imagenPerfil) {
         return JWT.create()
                 .withSubject(correo)
                 .withClaim("id", usuarioId)
                 .withClaim("nombre", nombre)
                 .withClaim("rol", rol)
+                .withClaim("imagenPerfil", imagenPerfil)
                 .withIssuedAt(new Date())
                 .withExpiresAt(Date.from(Instant.now().plus(1, ChronoUnit.HOURS))) // 1 hora
                 .sign(Algorithm.HMAC256(secret));

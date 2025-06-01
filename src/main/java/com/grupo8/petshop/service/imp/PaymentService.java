@@ -15,8 +15,13 @@ import com.mercadopago.client.preference.PreferenceRequest;
 import com.mercadopago.resources.payment.Payment;
 import com.mercadopago.resources.preference.Preference;
 import com.grupo8.petshop.dto.utils.CartItemDTO;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 
@@ -37,6 +42,8 @@ public class PaymentService {
     private final IPedidoRepository pedidoRepository;
     private final IDetallePedidoRepository detallePedidoRepository;
     private final IHistorialInteraccionRepository historialInteraccionRepository;
+    private final JavaMailSender mailSender;
+    private final PdfService pdfService;
 
     public String crearPreferencia(List<CartItemDTO> carrito) throws Exception {
 
@@ -169,11 +176,14 @@ public class PaymentService {
             List<Lote> lotesWithVariante = loteRepository.findByVarianteAndIsDeletedFalse(variante);
             // Marcar todas las lotes asociadas como eliminadas lógicamente
             for (Lote lote : lotesWithVariante) {
-                if(lote.getFechaVencimiento().isAfter(LocalDate.now()) && lote.getStock() > 0){
-                    if(cantidadNecesaria > lote.getStock()){
+                boolean noVence = lote.getFechaVencimiento() == null;
+                boolean noHaVencido = noVence || lote.getFechaVencimiento().isAfter(LocalDate.now());
+
+                if (noHaVencido && lote.getStock() > 0) {
+                    if (cantidadNecesaria > lote.getStock()) {
                         cantidadNecesaria -= lote.getStock();
                         lote.setStock(0);
-                    }else{
+                    } else {
                         lote.setStock(lote.getStock() - cantidadNecesaria);
                         break;
                     }
@@ -183,7 +193,30 @@ public class PaymentService {
             loteRepository.saveAll(lotesWithVariante);
         }
 
+        enviarComprobantePorCorreo(pedido, usuario);
+
         return "Pago exitoso y pedido registrado con ID: " + pedido.getPedidoId();
+    }
+
+    @Async
+    public void enviarComprobantePorCorreo(Pedido pedido, Usuario usuario) {
+        try {
+            List<DetallePedido> detalles = detallePedidoRepository.findByPedido(pedido);
+            byte[] pdfBytes = pdfService.generarComprobantePDF(pedido, detalles);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+            helper.setTo(usuario.getCorreo());
+            helper.setSubject("Comprobante de Pedido #" + pedido.getPedidoId());
+            helper.setText("Gracias por su compra. Adjuntamos el comprobante.");
+            helper.addAttachment("comprobante.pdf", new ByteArrayResource(pdfBytes));
+
+            mailSender.send(message);
+
+        } catch (Exception e) {
+            // puedes loggear el error o enviarlo a algún sistema de alertas
+            e.printStackTrace();
+        }
     }
 
 }
