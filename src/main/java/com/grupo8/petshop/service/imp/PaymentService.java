@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 
@@ -192,23 +193,30 @@ public class PaymentService {
             loteRepository.saveAll(lotesWithVariante);
         }
 
-        List<DetallePedido> detalles = detallePedidoRepository.findByPedido(pedido);
-        byte[] pdfBytes = pdfService.generarComprobantePDF(pedido, detalles);
-
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true);
-        String clienteEmail = usuario.getCorreo();
-        helper.setTo(clienteEmail);
-        helper.setSubject("Comprobante de Pedido #" + pedido.getPedidoId());
-        helper.setText("Gracias por su compra. Adjuntamos el comprobante.");
-
-        ByteArrayResource pdfAdjunto = new ByteArrayResource(pdfBytes);
-        helper.addAttachment("comprobante.pdf", pdfAdjunto);
-
-        mailSender.send(message);
-
+        enviarComprobantePorCorreo(pedido, usuario);
 
         return "Pago exitoso y pedido registrado con ID: " + pedido.getPedidoId();
+    }
+
+    @Async
+    public void enviarComprobantePorCorreo(Pedido pedido, Usuario usuario) {
+        try {
+            List<DetallePedido> detalles = detallePedidoRepository.findByPedido(pedido);
+            byte[] pdfBytes = pdfService.generarComprobantePDF(pedido, detalles);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+            helper.setTo(usuario.getCorreo());
+            helper.setSubject("Comprobante de Pedido #" + pedido.getPedidoId());
+            helper.setText("Gracias por su compra. Adjuntamos el comprobante.");
+            helper.addAttachment("comprobante.pdf", new ByteArrayResource(pdfBytes));
+
+            mailSender.send(message);
+
+        } catch (Exception e) {
+            // puedes loggear el error o enviarlo a algún sistema de alertas
+            e.printStackTrace();
+        }
     }
 
 }

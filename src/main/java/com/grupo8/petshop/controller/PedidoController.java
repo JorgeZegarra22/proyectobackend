@@ -71,9 +71,9 @@ public class PedidoController {
         return ResponseEntity.ok(pedidos);
     }
 
-    @GetMapping("/comprobante/{id}")
-    public ResponseEntity<byte[]> descargarComprobante(@PathVariable Long id) {
-        return pedidoService.generarComprobantePDFResponse(id);
+    @GetMapping("/comprobante/{pedidoId}")
+    public ResponseEntity<byte[]> descargarComprobante(@PathVariable Long pedidoId) {
+        return pedidoService.generarComprobantePDFResponse(pedidoId);
     }
 
     @GetMapping("/historial/{usuarioId}")

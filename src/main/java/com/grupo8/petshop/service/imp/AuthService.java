@@ -18,7 +18,7 @@ import jakarta.mail.internet.MimeMessage;
 import org.springframework.mail.javamail.MimeMessageHelper;
 
 import java.util.Random;
-
+import org.springframework.scheduling.annotation.Async;
 @Service
 @RequiredArgsConstructor
 public class AuthService implements IAuthService {
@@ -108,6 +108,7 @@ public class AuthService implements IAuthService {
         return new LoginResponse(newAccessToken, refreshToken);
     }
 
+    @Async
     public void enviarCorreo(Usuario usuario, String codigo) {
         MimeMessage mensaje = mailSender.createMimeMessage();
 
