@@ -3,6 +3,7 @@ package com.grupo8.petshop.service.imp;
 import com.grupo8.petshop.dto.entidades.PedidoDTO;
 import com.grupo8.petshop.dto.entidades.PedidoHistorialDTO;
 import com.grupo8.petshop.entity.DetallePedido;
+import com.grupo8.petshop.entity.Imagen;
 import com.grupo8.petshop.entity.Pedido;
 import com.grupo8.petshop.entity.Usuario;
 import com.grupo8.petshop.repository.IDetallePedidoRepository;
@@ -94,16 +95,25 @@ public class PedidoService implements IPedidoService {
         // Notificaciones por progreso entrega
         if (progresoAnterior != ProgresoEntrega.EN_CAMINO &&
                 pedido.getProgresoEntrega() == ProgresoEntrega.EN_CAMINO) {
-            String mensaje = "Tu pedido está en camino. Tiempo estimado de entrega: " +
-                    (pedido.getTiempoEstimadoEntrega() != null ? pedido.getTiempoEstimadoEntrega() : "no especificado");
+            String mensaje = String.format(
+                    "Tu pedido #%d está en camino. Tiempo estimado de entrega: %s",
+                    pedido.getPedidoId(),
+                    pedido.getTiempoEstimadoEntrega() != null ? pedido.getTiempoEstimadoEntrega() : "no especificado"
+            );
             notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
         }
 
         // Notificaciones por estado de pedido
         if (estadoAnterior != pedido.getEstadoPedido()) {
             String mensaje = switch (pedido.getEstadoPedido()) {
-                case COMPLETADO -> "Tu pedido se ha completado exitosamente. ¡Gracias por tu compra!";
-                case CANCELADO -> "Tu pedido ha sido cancelado. Contáctanos si necesitas más información.";
+                case COMPLETADO -> mensaje = String.format(
+                        "Tu pedido #%d se ha completado exitosamente. ¡Gracias por tu compra!",
+                        pedido.getPedidoId()
+                );
+                case CANCELADO -> mensaje = String.format(
+                        "Tu pedido #%d ha sido cancelado. Contáctanos si necesitas más información.",
+                        pedido.getPedidoId()
+                );
                 default -> null;
             };
             if (mensaje != null) {
@@ -114,7 +124,10 @@ public class PedidoService implements IPedidoService {
         // También puedes notificar si progresoEntrega == ENTREGADO
         if (progresoAnterior != ProgresoEntrega.ENTREGADO &&
                 pedido.getProgresoEntrega() == ProgresoEntrega.ENTREGADO) {
-            String mensaje = "Tu pedido ha sido entregado. ¡Esperamos que lo disfrutes!";
+            String mensaje = String.format(
+                    "Tu pedido #%d ha sido entregado. ¡Esperamos que lo disfrutes!",
+                    pedido.getPedidoId()
+            );
             notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
         }
     }
@@ -190,6 +203,10 @@ public class PedidoService implements IPedidoService {
         return detalles.stream()
                 .map(d -> PedidoHistorialDTO.DetalleProductoDTO.builder()
                         .nombreProducto(d.getProducto().getNombre())
+                        .imagenProducto(d.getVariante().getImagenes().stream()
+                                .map(Imagen::getImagenUrl)
+                                .findFirst()
+                                .orElse(""))
                         .cantidad(d.getCantidad())
                         .precioUnitario(d.getPrecioUnitario())
                         .subtotal(d.getSubtotal())

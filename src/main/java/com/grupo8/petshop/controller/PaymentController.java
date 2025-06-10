@@ -26,16 +26,6 @@ public class PaymentController {
         }
     }
 
-    @PostMapping("/procesar")
-    public ResponseEntity<String> procesarPago(@RequestBody PaymentFormDTO form) {
-        try {
-            String estado = paymentService.procesarPago(form);
-            return ResponseEntity.ok("Pago " + estado);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error al procesar el pago: " + e.getMessage());
-        }
-    }
-
     @PostMapping("/completar")
     public ResponseEntity<String> procesarPagoCompleto(@RequestBody PagoRequestDTO dto) {
         try {
