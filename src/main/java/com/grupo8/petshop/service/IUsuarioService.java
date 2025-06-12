@@ -20,4 +20,5 @@ public interface IUsuarioService {
 
     // Actualizar el perfil del cliente autenticado
     Usuario actualizarPerfilCliente(Usuario usuarioActualizado);
+     int usuarioPuntos();
 }

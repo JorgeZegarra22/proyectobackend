@@ -36,4 +36,6 @@ public class PedidoDTO {
     private String tiempoEstimadoEntrega;
 
     private ProgresoEntrega progresoEntrega; // EN_ESPERA, EN_CAMINO, ENTREGADO
+
+    private int puntosUtilizados;
 }

@@ -40,6 +40,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/talla/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/recomendaciones/populares").permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/calificacionServicio/**").permitAll()
+
+
+
                         .requestMatchers(HttpMethod.GET, "/recomendaciones/top").hasRole("CLIENTE")
                         .requestMatchers(HttpMethod.POST, "/recomendaciones/generar").hasRole("CLIENTE")
 
@@ -133,6 +137,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/mascota/**").hasAnyRole("ADMIN", "CLIENTE")
 
                         .requestMatchers(HttpMethod.GET, "/pedido").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/pedido/mis-pedidos").hasRole("CLIENTE")
                         .requestMatchers(HttpMethod.GET, "/pedido/usuario/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/pedido/**").hasRole("ADMIN")
 

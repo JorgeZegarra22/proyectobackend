@@ -42,6 +42,7 @@ public class AuthService implements IAuthService {
                 .codigoVerificacion(codigo)
                 .verificado(false)
                 .isDeleted(false)
+                .puntos(0)
                 .build();
 
         IUsuarioRepository.save(usuario);

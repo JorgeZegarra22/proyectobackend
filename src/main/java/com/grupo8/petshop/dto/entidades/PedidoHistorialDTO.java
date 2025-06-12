@@ -23,6 +23,7 @@ public class PedidoHistorialDTO {
     private EstadoPedido estadoPedido;
     private String tiempoEstimadoEntrega;
     private ProgresoEntrega progresoEntrega;
+    private int puntosUtilizados;
     private List<DetalleProductoDTO> productos;
 
     @Data

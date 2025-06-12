@@ -52,6 +52,9 @@ public class Usuario {
     @Column(nullable = true)
     private String imagenPerfil;
 
+    @Column(nullable = false)
+    private int puntos;
+
     @ManyToMany
     @JoinTable(
             name = "usuario_favorito",

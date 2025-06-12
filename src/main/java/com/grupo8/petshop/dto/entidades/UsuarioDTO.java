@@ -36,4 +36,6 @@ public class UsuarioDTO {
 
     private String imagenPerfil;
 
+    private int puntos;
+
 }
