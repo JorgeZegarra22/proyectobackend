@@ -57,12 +57,9 @@ public class PedidoController {
 
     @GetMapping("/mis-pedidos")
     public ResponseEntity<List<Pedido>> obtenerPedidosDelUsuario() {
-        try {
             List<Pedido> pedidos = pedidoService.obtenerPedidosDelUsuarioAutenticado();
             return ResponseEntity.ok(pedidos);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+
     }
 
     @GetMapping("/usuario/{usuarioId}")

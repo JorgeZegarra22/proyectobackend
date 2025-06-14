@@ -50,6 +50,7 @@ public class UsuarioService implements IUsuarioService {
         usuario.setVerificado(false);
         usuario.setDeleted(false);
         usuario.setImagenPerfil(usuarioDTO.getImagenPerfil());
+        usuario.setPuntos(0);
 
         if (usuarioDTO.getFavoritos() != null) {
             usuarioDTO.getFavoritos().forEach(productoDTO -> {
@@ -177,7 +178,8 @@ public class UsuarioService implements IUsuarioService {
                 usuario.getVerificado(),
                 favoritoDTO,
                 usuario.isDeleted(),
-                usuario.getImagenPerfil()
+                usuario.getImagenPerfil(),
+                usuario.getPuntos()
         );
     }
     // Obtener el correo del usuario autenticado
@@ -214,5 +216,11 @@ public class UsuarioService implements IUsuarioService {
 
         // Guardar el usuario actualizado
         return usuarioRepository.save(usuarioAutenticado);
+    }
+
+    @Override
+    public int usuarioPuntos(){
+        Usuario usuarioAutenticado = getUsuarioAutenticado();
+        return usuarioAutenticado.getPuntos();
     }
 }

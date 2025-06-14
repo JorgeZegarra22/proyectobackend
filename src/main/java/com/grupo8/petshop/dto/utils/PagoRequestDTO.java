@@ -14,5 +14,6 @@ public class PagoRequestDTO {
     private String direccionEnvio;
     private String modoEntrega; // "ENVIO" o "RETIRO"
     private float montoTotal;
+    private int puntosUtilizados;
 }
 

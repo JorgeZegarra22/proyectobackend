@@ -51,4 +51,7 @@ public class Pedido {
 
     @Enumerated(EnumType.STRING)
     private ProgresoEntrega progresoEntrega; // EN_ESPERA, EN_CAMINO, ENTREGADO
+
+    @Column(nullable = false)
+    private int puntosUtilizados = 0;
 }

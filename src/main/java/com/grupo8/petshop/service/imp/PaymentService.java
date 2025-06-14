@@ -103,6 +103,8 @@ public class PaymentService {
             totalCalculado += item.getCantidad() * variante.getPrecioOferta();
         }
 
+        totalCalculado -= (float) (request.getPuntosUtilizados() * 0.5);
+
         if (Float.compare(totalCalculado, request.getMontoTotal()) != 0) {
             throw new RuntimeException("El monto total no coincide con el carrito");
         }
@@ -144,6 +146,7 @@ public class PaymentService {
                 .estadoPedido(EstadoPedido.PENDIENTE)
                 .progresoEntrega(ProgresoEntrega.EN_ESPERA)
                 .tiempoEstimadoEntrega(null) // o lo que corresponda
+                .puntosUtilizados(request.getPuntosUtilizados())
                 .build();
 
         pedidoRepository.save(pedido);
@@ -192,6 +195,9 @@ public class PaymentService {
             // Guardar los cambios en los lotes
             loteRepository.saveAll(lotesWithVariante);
         }
+        usuario.setPuntos(usuario.getPuntos()- request.getPuntosUtilizados());
+        usuario.setPuntos((int) (request.getMontoTotal()/5));
+        usuarioRepository.save(usuario);
 
         enviarComprobantePorCorreo(pedido, usuario);
 
