@@ -1,6 +1,7 @@
 package com.grupo8.petshop.repository;
 
 import com.grupo8.petshop.entity.Pedido;
+import com.grupo8.petshop.entity.Producto;
 import com.grupo8.petshop.entity.Usuario;
 import com.grupo8.petshop.util.EstadoPedido;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -47,4 +48,19 @@ public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
     Float sumMontoTotalByEstadoBetween(@Param("estados") List<EstadoPedido> estados,
                                        @Param("start") LocalDateTime start,
                                        @Param("end") LocalDateTime end);
+
+    // Calificación de producto
+    @Query("""
+        SELECT COUNT(p) > 0
+        FROM Pedido p
+        JOIN p.detalles d
+        WHERE p.usuario = :usuario
+          AND p.estadoPedido = :estado
+          AND d.producto = :producto
+    """)
+    boolean existsByUsuarioAndEstadoAndContieneProducto(
+            @Param("usuario") Usuario usuario,
+            @Param("estado") EstadoPedido estado,
+            @Param("producto") Producto producto
+    );
 }
