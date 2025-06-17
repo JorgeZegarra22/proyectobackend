@@ -59,6 +59,8 @@ public class CalificacionProductoService {
         calificacion.setFecha(LocalDateTime.now());
 
         CalificacionProducto saved = calificacionRepository.save(calificacion);
+        usuario.setPuntos(usuario.getPuntos()+5);
+        usuarioRepository.save(usuario);
         return convertToDTO(saved);
     }
 

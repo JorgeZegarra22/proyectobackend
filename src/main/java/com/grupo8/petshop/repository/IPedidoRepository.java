@@ -51,13 +51,13 @@ public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
 
     // Calificación de producto
     @Query("""
-        SELECT COUNT(p) > 0
-        FROM Pedido p
-        JOIN p.detalles d
-        WHERE p.usuario = :usuario
-          AND p.estadoPedido = :estado
-          AND d.producto = :producto
-    """)
+    SELECT COUNT(d) > 0
+    FROM DetallePedido d
+    JOIN d.pedido p
+    WHERE p.usuario = :usuario
+      AND p.estadoPedido = :estado
+      AND d.producto = :producto
+""")
     boolean existsByUsuarioAndEstadoAndContieneProducto(
             @Param("usuario") Usuario usuario,
             @Param("estado") EstadoPedido estado,
