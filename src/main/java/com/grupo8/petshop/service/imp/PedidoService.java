@@ -92,7 +92,7 @@ public class PedidoService implements IPedidoService {
 
         pedidoRepository.save(pedido);
 
-        // Notificaciones por progreso entrega
+        // Notificación por progreso de entrega EN_CAMINO
         if (progresoAnterior != ProgresoEntrega.EN_CAMINO &&
                 pedido.getProgresoEntrega() == ProgresoEntrega.EN_CAMINO) {
             String mensaje = String.format(
@@ -103,14 +103,29 @@ public class PedidoService implements IPedidoService {
             notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
         }
 
-        // Notificaciones por estado de pedido
+        int puntosGanados = 0;
+
+        // Lógica para cuando se completa el pedido
+        if (pedido.getEstadoPedido() == EstadoPedido.COMPLETADO) {
+            Optional<Usuario> usuarioOpt = usuarioRepository.findById(pedido.getUsuario().getUsuarioId());
+            if (usuarioOpt.isEmpty()) {
+                throw new RuntimeException("Usuario no encontrado");
+            }
+
+            Usuario usuario = usuarioOpt.get();
+            puntosGanados = (int) pedido.getMontoTotal() / 10;
+            usuario.setPuntos(usuario.getPuntos() + puntosGanados);
+            usuarioRepository.save(usuario);
+        }
+
+        // Notificaciones por cambio de estado del pedido
         if (estadoAnterior != pedido.getEstadoPedido()) {
             String mensaje = switch (pedido.getEstadoPedido()) {
-                case COMPLETADO -> mensaje = String.format(
-                        "Tu pedido #%d se ha completado exitosamente. ¡Gracias por tu compra!",
-                        pedido.getPedidoId()
+                case COMPLETADO -> String.format(
+                        "Tu pedido #%d se ha completado exitosamente. ¡Gracias por tu compra! Has ganado %d puntos.",
+                        pedido.getPedidoId(), puntosGanados
                 );
-                case CANCELADO -> mensaje = String.format(
+                case CANCELADO -> String.format(
                         "Tu pedido #%d ha sido cancelado. Contáctanos si necesitas más información.",
                         pedido.getPedidoId()
                 );
@@ -121,7 +136,7 @@ public class PedidoService implements IPedidoService {
             }
         }
 
-        // También puedes notificar si progresoEntrega == ENTREGADO
+        // Notificación por progreso de entrega ENTREGADO
         if (progresoAnterior != ProgresoEntrega.ENTREGADO &&
                 pedido.getProgresoEntrega() == ProgresoEntrega.ENTREGADO) {
             String mensaje = String.format(
@@ -131,7 +146,6 @@ public class PedidoService implements IPedidoService {
             notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
         }
     }
-
 
 
     @Override
@@ -194,6 +208,7 @@ public class PedidoService implements IPedidoService {
                 .estadoPedido(pedido.getEstadoPedido())
                 .tiempoEstimadoEntrega(pedido.getTiempoEstimadoEntrega())
                 .progresoEntrega(pedido.getProgresoEntrega())
+                .puntosUtilizados(pedido.getPuntosUtilizados())
                 .productos(convertirDetalles(detalles))
                 .build();
     }

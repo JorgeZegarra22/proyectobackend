@@ -196,7 +196,6 @@ public class PaymentService {
             loteRepository.saveAll(lotesWithVariante);
         }
         usuario.setPuntos(usuario.getPuntos()- request.getPuntosUtilizados());
-        usuario.setPuntos((int) (request.getMontoTotal()/5));
         usuarioRepository.save(usuario);
 
         enviarComprobantePorCorreo(pedido, usuario);
