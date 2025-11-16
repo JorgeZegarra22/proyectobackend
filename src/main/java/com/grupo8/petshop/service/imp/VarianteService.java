@@ -32,7 +32,7 @@ public class VarianteService implements IVarianteService {
     @Autowired
     private IDetallePedidoRepository detallePedidoRepository;
 
-    public VarianteService(IVarianteRepository varianteRepository) {
+    public VarianteService(IVarianteRepository varianteRepository, ILoteRepository loteRepository) {
         this.varianteRepository = varianteRepository;
     }
 
