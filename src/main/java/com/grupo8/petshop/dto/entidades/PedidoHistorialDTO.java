@@ -22,6 +22,8 @@ public class PedidoHistorialDTO {
     private MetodoPago metodoPago;
     private EstadoPedido estadoPedido;
     private String tiempoEstimadoEntrega;
+    private String numeroSeguimiento;
+    private boolean repartidorAsignado;
     private ProgresoEntrega progresoEntrega;
     private int puntosUtilizados;
     private List<DetalleProductoDTO> productos;

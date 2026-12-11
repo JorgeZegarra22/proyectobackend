@@ -42,8 +42,12 @@ public class ReporteVentasService {
 
         List<EstadoPedido> estadosValidos = List.of(
                 EstadoPedido.PENDIENTE,
+                EstadoPedido.PAGADO,
                 EstadoPedido.EN_PROGRESO,
-                EstadoPedido.COMPLETADO
+                EstadoPedido.COMPLETADO,
+                EstadoPedido.EN_PREPARACION,
+                EstadoPedido.EN_CAMINO,
+                EstadoPedido.ENTREGADO
         );
 
         Float montoTotal = pedidoRepository.sumMontoTotalByEstadoBetween(estadosValidos, start, end);

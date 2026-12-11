@@ -12,7 +12,8 @@ import com.grupo8.petshop.repository.IProductoRepository;
 import com.grupo8.petshop.repository.IUsuarioRepository;
 import com.grupo8.petshop.util.EstadoPedido;
 import lombok.RequiredArgsConstructor;
-import org.apache.velocity.exception.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -31,15 +32,15 @@ public class CalificacionProductoService {
     public CalificacionProductoDTO registrarCalificacion(CalificacionProductoDTO dto) {
         // Verificar que el usuario existe
         Usuario usuario = usuarioRepository.findById(dto.getUsuarioId())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
 
         // Verificar que el producto existe
         Producto producto = productoRepository.findById(dto.getProductoId())
-                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
 
         // Verificar que el usuario ha comprado el producto
         boolean haComprado = pedidoRepository.existsByUsuarioAndEstadoAndContieneProducto(
-                usuario, EstadoPedido.COMPLETADO, producto);
+                usuario, java.util.List.of(EstadoPedido.COMPLETADO, EstadoPedido.ENTREGADO), producto);
 
         if (!haComprado) {
             throw new BusinessException("No puedes calificar un producto que no has comprado");
@@ -66,7 +67,7 @@ public class CalificacionProductoService {
 
     public CalificacionProductoDTO editarCalificacion(Long id, CalificacionProductoDTO dto) {
         CalificacionProducto calificacion = calificacionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Calificación no encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Calificación no encontrada"));
 
         calificacion.setComentario(dto.getComentario());
         calificacion.setCalificacion(dto.getCalificacion());
@@ -77,7 +78,7 @@ public class CalificacionProductoService {
 
     public List<CalificacionProductoDTO> listarPorProducto(Long productoId) {
         Producto producto = productoRepository.findById(productoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
 
         return calificacionRepository.findByProductoOrderByFechaDesc(producto)
                 .stream()
@@ -87,20 +88,20 @@ public class CalificacionProductoService {
 
     public Double obtenerPromedioPorProducto(Long productoId) {
         Producto producto = productoRepository.findById(productoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
 
         return calificacionRepository.calcularPromedioCalificaciones(producto);
     }
 
     public PermisoCalificacionDTO verificarPermisoCalificar(Long usuarioId, Long productoId) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
 
         Producto producto = productoRepository.findById(productoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
 
         boolean puedeCalificar = pedidoRepository.existsByUsuarioAndEstadoAndContieneProducto(
-                usuario, EstadoPedido.COMPLETADO, producto);
+                usuario, java.util.List.of(EstadoPedido.COMPLETADO, EstadoPedido.ENTREGADO), producto);
 
         boolean yaCalifico = calificacionRepository.existsByUsuarioAndProducto(usuario, producto);
 

@@ -1,22 +1,60 @@
 package com.grupo8.petshop.repository;
 
+import com.grupo8.petshop.dto.entidades.PedidoEnvioDTO;
 import com.grupo8.petshop.entity.Pedido;
 import com.grupo8.petshop.entity.Producto;
 import com.grupo8.petshop.entity.Usuario;
 import com.grupo8.petshop.util.EstadoPedido;
+import com.grupo8.petshop.util.ModoEntrega;
+import com.grupo8.petshop.util.ProgresoEntrega;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @Repository
 public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Pedido p where p.pedidoId = :id")
+    Optional<Pedido> bloquearPorId(@Param("id") Long id);
+
+    boolean existsByPedidoIdAndUsuarioCorreoAndEstadoPedidoAndRepartidorIdIsNotNull(
+            Long id, String correo, EstadoPedido estado);
+
+    @Query("""
+            select count(p) > 0 from Pedido p, Usuario u
+            where p.pedidoId = :id and p.repartidorId = u.usuarioId and u.correo = :correo
+            """)
+    boolean esRepartidor(@Param("id") Long id, @Param("correo") String correo);
+
+    String FILTRO_ENVIOS = """
+            from Pedido p join p.usuario u
+            where p.modoEntrega = :modo and p.estadoPedido in :estados
+              and (p.progresoEntrega is null or p.progresoEntrega = :progreso)
+            """;
+
+    @Query(value = """
+            select new com.grupo8.petshop.dto.entidades.PedidoEnvioDTO(
+                p.pedidoId, u.nombre, u.correo, p.fechaRegistro, p.montoTotal, p.estadoPedido, p.direccionEnvio, p.numeroSeguimiento, p.repartidorId)
+            """ + FILTRO_ENVIOS + "order by p.fechaRegistro, p.pedidoId",
+            countQuery = "select count(p) " + FILTRO_ENVIOS)
+    Page<PedidoEnvioDTO> consultarPendientesDeEnvio(@Param("modo") ModoEntrega modo,
+            @Param("estados") List<EstadoPedido> estados, @Param("progreso") ProgresoEntrega progreso,
+            Pageable pageable);
+
     List<Pedido> findByUsuario(Usuario usuario);
+
+    Optional<Pedido> findByUsuarioAndClaveConfirmacion(Usuario usuario, String claveConfirmacion);
     @Query("SELECT p.estadoPedido, COUNT(p) FROM Pedido p GROUP BY p.estadoPedido")
     List<Object[]> countPedidosByEstado();
 
@@ -55,12 +93,12 @@ public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
     FROM DetallePedido d
     JOIN d.pedido p
     WHERE p.usuario = :usuario
-      AND p.estadoPedido = :estado
+      AND p.estadoPedido in :estados
       AND d.producto = :producto
 """)
     boolean existsByUsuarioAndEstadoAndContieneProducto(
             @Param("usuario") Usuario usuario,
-            @Param("estado") EstadoPedido estado,
+            @Param("estados") List<EstadoPedido> estados,
             @Param("producto") Producto producto
     );
 }

@@ -46,9 +46,8 @@ public class PedidoRepositoryImpl implements PedidoRepositoryCustom {
             predicates.add(cb.equal(pedido.get("estadoPedido"), estado));
         }
 
-        if (fechaInicio != null && fechaFin != null) {
-            predicates.add(cb.between(pedido.get("fechaRegistro"), fechaInicio, fechaFin));
-        }
+        if (fechaInicio != null) predicates.add(cb.greaterThanOrEqualTo(pedido.get("fechaRegistro"), fechaInicio));
+        if (fechaFin != null) predicates.add(cb.lessThanOrEqualTo(pedido.get("fechaRegistro"), fechaFin));
 
         cq.where(predicates.toArray(new Predicate[0]))
                 .orderBy(cb.desc(pedido.get("fechaRegistro")));

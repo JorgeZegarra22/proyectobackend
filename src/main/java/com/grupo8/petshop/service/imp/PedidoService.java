@@ -1,6 +1,9 @@
 package com.grupo8.petshop.service.imp;
 
 import com.grupo8.petshop.dto.entidades.PedidoDTO;
+import com.grupo8.petshop.dto.entidades.CambioEstadoPedido;
+import com.grupo8.petshop.util.ModoEntrega;
+import org.springframework.web.server.ResponseStatusException;
 import com.grupo8.petshop.dto.entidades.PedidoHistorialDTO;
 import com.grupo8.petshop.entity.DetallePedido;
 import com.grupo8.petshop.entity.Imagen;
@@ -45,6 +48,9 @@ public class PedidoService implements IPedidoService {
     @Autowired
     private PdfService pdfService;
 
+    @Autowired
+    private UbicacionEntregaService ubicaciones;
+
 
     public PedidoService(IPedidoRepository pedidoRepository) {
         this.pedidoRepository = pedidoRepository;
@@ -63,88 +69,89 @@ public class PedidoService implements IPedidoService {
 
 
     @Override
+    @Transactional
     public void updatePedido(Long id, PedidoDTO pedidoDTO) {
-        Optional<Pedido> pedidoOpt = pedidoRepository.findById(id);
-        if (pedidoOpt.isEmpty()) {
-            throw new RuntimeException("Pedido no encontrado");
-        }
-
-        Pedido pedido = pedidoOpt.get();
-
-        ProgresoEntrega progresoAnterior = pedido.getProgresoEntrega();
-        EstadoPedido estadoAnterior = pedido.getEstadoPedido();
-
-        if (pedidoDTO.getEstadoPedido() != null) {
-            pedido.setEstadoPedido(pedidoDTO.getEstadoPedido());
-        }
-
-        if (pedidoDTO.getProgresoEntrega() != null) {
-            pedido.setProgresoEntrega(pedidoDTO.getProgresoEntrega());
-        }
-
-        if (pedidoDTO.getTiempoEstimadoEntrega() != null && !pedidoDTO.getTiempoEstimadoEntrega().isEmpty()) {
+        var pedido = bloquear(id);
+        if (pedidoDTO.getTiempoEstimadoEntrega() != null && !pedidoDTO.getTiempoEstimadoEntrega().isBlank()) {
             pedido.setTiempoEstimadoEntrega(pedidoDTO.getTiempoEstimadoEntrega());
         }
-
         if (pedidoDTO.getFechaRegistro() != null) {
             pedido.setFechaRegistro(pedidoDTO.getFechaRegistro());
         }
-
-        pedidoRepository.save(pedido);
-
-        // Notificación por progreso de entrega EN_CAMINO
-        if (progresoAnterior != ProgresoEntrega.EN_CAMINO &&
-                pedido.getProgresoEntrega() == ProgresoEntrega.EN_CAMINO) {
-            String mensaje = String.format(
-                    "Tu pedido #%d está en camino. Tiempo estimado de entrega: %s",
-                    pedido.getPedidoId(),
-                    pedido.getTiempoEstimadoEntrega() != null ? pedido.getTiempoEstimadoEntrega() : "no especificado"
-            );
-            notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
+        if (pedidoDTO.getEstadoPedido() != null || pedidoDTO.getProgresoEntrega() != null) {
+            var estado = pedidoDTO.getEstadoPedido() != null ? pedidoDTO.getEstadoPedido() : pedido.getEstadoPedido();
+            var destino = EstadoPedido.actual(estado, pedidoDTO.getProgresoEntrega());
+            aplicarEstado(pedido, destino, null, SecurityContextHolder.getContext().getAuthentication().getName());
         }
+    }
 
-        int puntosGanados = 0;
+    @Transactional
+    public void cambiarEstado(Long id, CambioEstadoPedido cambio, String operador) {
+        if (cambio.estadoPedido() == EstadoPedido.EN_PROGRESO || cambio.estadoPedido() == EstadoPedido.COMPLETADO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un estado de seguimiento vigente.");
+        }
+        aplicarEstado(bloquear(id), cambio.estadoPedido(), cambio.numeroSeguimiento(), operador);
+    }
 
-        // Lógica para cuando se completa el pedido
-        if (pedido.getEstadoPedido() == EstadoPedido.COMPLETADO) {
-            Optional<Usuario> usuarioOpt = usuarioRepository.findById(pedido.getUsuario().getUsuarioId());
-            if (usuarioOpt.isEmpty()) {
-                throw new RuntimeException("Usuario no encontrado");
+    private Pedido bloquear(Long id) {
+        return pedidoRepository.bloquearPorId(id).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado."));
+    }
+
+    private void aplicarEstado(Pedido pedido, EstadoPedido destino, String seguimiento, String operador) {
+        var anterior = EstadoPedido.actual(pedido.getEstadoPedido(), pedido.getProgresoEntrega());
+        if (anterior != destino && !transicionValida(anterior, destino, pedido.getModoEntrega())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El pedido cambió o la transición no está permitida.");
+        }
+        if (seguimiento != null && destino != EstadoPedido.EN_CAMINO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El código de seguimiento se registra al despachar.");
+        }
+        if (destino == EstadoPedido.EN_CAMINO) {
+            if (pedido.getRepartidorId() == null) {
+                var responsable = usuarioRepository.findByCorreo(operador).orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.FORBIDDEN, "No se encontró al operador."));
+                pedido.setRepartidorId(responsable.getUsuarioId());
             }
-
-            Usuario usuario = usuarioOpt.get();
-            puntosGanados = (int) pedido.getMontoTotal() / 10;
-            usuario.setPuntos(usuario.getPuntos() + puntosGanados);
-            usuarioRepository.save(usuario);
+            if (seguimiento != null) pedido.setNumeroSeguimiento(seguimiento.isBlank() ? null : seguimiento.strip());
         }
+        if (anterior == EstadoPedido.EN_CAMINO && anterior != destino) ubicaciones.finalizar(pedido);
 
-        // Notificaciones por cambio de estado del pedido
-        if (estadoAnterior != pedido.getEstadoPedido()) {
-            String mensaje = switch (pedido.getEstadoPedido()) {
-                case COMPLETADO -> String.format(
-                        "Tu pedido #%d se ha completado exitosamente. ¡Gracias por tu compra! Has ganado %d puntos.",
-                        pedido.getPedidoId(), puntosGanados
-                );
-                case CANCELADO -> String.format(
-                        "Tu pedido #%d ha sido cancelado. Contáctanos si necesitas más información.",
-                        pedido.getPedidoId()
-                );
-                default -> null;
-            };
-            if (mensaje != null) {
-                notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
+        pedido.setEstadoPedido(destino);
+        pedido.setProgresoEntrega(switch (destino) {
+            case EN_CAMINO -> ProgresoEntrega.EN_CAMINO;
+            case ENTREGADO -> ProgresoEntrega.ENTREGADO;
+            default -> ProgresoEntrega.EN_ESPERA;
+        });
+        if (anterior == destino) return;
+
+        String texto = switch (destino) {
+            case PAGADO -> "El pago de tu pedido fue registrado.";
+            case EN_PREPARACION -> "Tu pedido se está preparando.";
+            case EN_CAMINO -> "Tu pedido ya está en camino.";
+            case ENTREGADO -> {
+                int puntos = (int) pedido.getMontoTotal() / 10;
+                usuarioRepository.sumarPuntos(pedido.getUsuario().getUsuarioId(), puntos);
+                yield "Tu pedido fue entregado. Ganaste " + puntos + " puntos.";
             }
+            case CANCELADO -> "Tu pedido fue cancelado. Contáctanos si necesitas más información.";
+            default -> null;
+        };
+        if (texto != null) {
+            notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(),
+                    "#" + pedido.getPedidoId() + " · " + texto, pedido.getPedidoId());
         }
+    }
 
-        // Notificación por progreso de entrega ENTREGADO
-        if (progresoAnterior != ProgresoEntrega.ENTREGADO &&
-                pedido.getProgresoEntrega() == ProgresoEntrega.ENTREGADO) {
-            String mensaje = String.format(
-                    "Tu pedido #%d ha sido entregado. ¡Esperamos que lo disfrutes!",
-                    pedido.getPedidoId()
-            );
-            notificacionService.crearNotificacion(pedido.getUsuario().getUsuarioId(), mensaje, pedido.getPedidoId());
-        }
+    private boolean transicionValida(EstadoPedido actual, EstadoPedido destino, ModoEntrega modo) {
+        if (actual == EstadoPedido.ENTREGADO || actual == EstadoPedido.CANCELADO) return false;
+        if (destino == EstadoPedido.CANCELADO) return true;
+        return switch (actual) {
+            case PENDIENTE -> destino == EstadoPedido.PAGADO || destino == EstadoPedido.EN_PREPARACION;
+            case PAGADO -> destino == EstadoPedido.EN_PREPARACION || (modo == ModoEntrega.ENVIO && destino == EstadoPedido.EN_CAMINO);
+            case EN_PREPARACION -> modo == ModoEntrega.ENVIO ? destino == EstadoPedido.EN_CAMINO : destino == EstadoPedido.ENTREGADO;
+            case EN_CAMINO -> destino == EstadoPedido.ENTREGADO;
+            default -> false;
+        };
     }
 
 
@@ -205,7 +212,9 @@ public class PedidoService implements IPedidoService {
                 .modoEntrega(pedido.getModoEntrega())
                 .montoTotal(pedido.getMontoTotal())
                 .metodoPago(pedido.getMetodoPago())
-                .estadoPedido(pedido.getEstadoPedido())
+                .estadoPedido(EstadoPedido.actual(pedido.getEstadoPedido(), pedido.getProgresoEntrega()))
+                .numeroSeguimiento(pedido.getNumeroSeguimiento())
+                .repartidorAsignado(pedido.getRepartidorId() != null)
                 .tiempoEstimadoEntrega(pedido.getTiempoEstimadoEntrega())
                 .progresoEntrega(pedido.getProgresoEntrega())
                 .puntosUtilizados(pedido.getPuntosUtilizados())

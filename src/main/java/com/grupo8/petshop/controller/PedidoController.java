@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -46,12 +47,8 @@ public class PedidoController {
 
     @PutMapping("/{id}")
     public ResponseEntity<String> actualizarPedido(@PathVariable Long id, @RequestBody PedidoDTO pedidoDTO) {
-        try {
-            pedidoService.updatePedido(id, pedidoDTO);
-            return ResponseEntity.ok("{\"message\": \"Pedido modificada\"}");
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>("{\"message\": \"" + e.getMessage() + "\"}", HttpStatus.NOT_FOUND);
-        }
+        pedidoService.updatePedido(id, pedidoDTO);
+        return ResponseEntity.ok("{\"message\": \"Pedido actualizado\"}");
     }
 
 
@@ -69,17 +66,20 @@ public class PedidoController {
     }
 
     @GetMapping("/comprobante/{pedidoId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR') or @accesoPropietario.pedido(authentication, #p0)")
     public ResponseEntity<byte[]> descargarComprobante(@PathVariable Long pedidoId) {
         return pedidoService.generarComprobantePDFResponse(pedidoId);
     }
 
     @GetMapping("/historial/{usuarioId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR') or @accesoPropietario.usuario(authentication, #p0)")
     public ResponseEntity<List<PedidoHistorialDTO>> obtenerHistorialCompleto(
             @PathVariable Long usuarioId) {
         return ResponseEntity.ok(pedidoService.obtenerHistorialCompleto(usuarioId));
     }
 
     @GetMapping("/historial/filtrado/{usuarioId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR') or @accesoPropietario.usuario(authentication, #p0)")
     public ResponseEntity<List<PedidoHistorialDTO>> filtrarHistorial(
             @PathVariable Long usuarioId,
             @RequestParam(required = false) EstadoPedido estado,
@@ -92,6 +92,7 @@ public class PedidoController {
     }
 
     @GetMapping("/historial/detalle/{pedidoId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR') or @accesoPropietario.pedido(authentication, #p0)")
     public ResponseEntity<PedidoHistorialDTO> obtenerDetalleHistorial(
             @PathVariable Long pedidoId) {
         return ResponseEntity.ok(pedidoService.obtenerDetallePedido(pedidoId));
