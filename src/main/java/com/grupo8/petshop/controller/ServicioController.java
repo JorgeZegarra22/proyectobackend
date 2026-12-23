@@ -20,25 +20,25 @@ public class ServicioController {
     }
 
     @PostMapping
-    public ResponseEntity<Servicio> crearServicio(@RequestBody ServicioDTO servicioDTO) {
+    public ResponseEntity<ServicioDTO> crearServicio(@RequestBody ServicioDTO servicioDTO) {
         Servicio servicioARetornar = servicioService.createServicio(servicioDTO);
         if (servicioARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(servicioARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(ServicioDTO.desde(servicioARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Servicio>> traerTodos() {
-        return ResponseEntity.ok(servicioService.searchAll());
+    public ResponseEntity<List<ServicioDTO>> traerTodos() {
+        return ResponseEntity.ok(servicioService.searchAll().stream().map(ServicioDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Servicio> buscarServicioPorId(@PathVariable Long id) {
+    public ResponseEntity<ServicioDTO> buscarServicioPorId(@PathVariable Long id) {
         Optional<Servicio> servicio = servicioService.searchForId(id);
         if (servicio.isPresent()) {
-            return ResponseEntity.ok(servicio.get());
+            return ResponseEntity.ok(ServicioDTO.desde(servicio.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }

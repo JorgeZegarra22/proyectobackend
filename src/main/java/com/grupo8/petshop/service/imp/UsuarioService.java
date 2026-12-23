@@ -8,9 +8,13 @@ import com.grupo8.petshop.repository.IProductoRepository;
 import com.grupo8.petshop.repository.IUsuarioRepository;
 import com.grupo8.petshop.service.IAuthService;
 import com.grupo8.petshop.service.IUsuarioService;
+import com.grupo8.petshop.util.Rol;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +40,10 @@ public class UsuarioService implements IUsuarioService {
 
     @Override
     public Usuario createUsuario(UsuarioDTO usuarioDTO) {
+        verificarGestion(usuarioDTO.getRol());
+        if (usuarioDTO.getRol() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un rol.");
+        }
         if (usuarioRepository.existsByCorreo(usuarioDTO.getCorreo()))
             throw new RuntimeException("Correo ya registrado");
 
@@ -66,22 +74,24 @@ public class UsuarioService implements IUsuarioService {
 
     @Override
     public Optional<Usuario> searchForId(Long id) {
-        return usuarioRepository.findById(id);
+        return usuarioRepository.findById(id).map(usuario -> {
+            verificarGestion(usuario.getRol());
+            return usuario;
+        });
     }
 
     @Override
     public List<Usuario> searchAll() {
-        return usuarioRepository.findAll();
+        return esVendedor() ? usuarioRepository.findByRol(Rol.CLIENTE) : usuarioRepository.findAll();
     }
 
     @Override
+    @Transactional
     public void updateUsuario(Long id, UsuarioDTO usuarioDTO) {
-        Optional<Usuario> usuarioOpt = usuarioRepository.findById(id);
-        if (usuarioOpt.isEmpty()) {
-            throw new RuntimeException("Usuario no encontrado");
-        }
-
-        Usuario usuario = usuarioOpt.get();
+        Usuario usuario = usuarioRepository.bloquearParaGestion(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+        verificarGestion(usuario.getRol());
+        if (usuarioDTO.getRol() != null) verificarGestion(usuarioDTO.getRol());
 
         if (usuarioDTO.getNombre() != null && !usuarioDTO.getNombre().isEmpty()) {
             usuario.setNombre(usuarioDTO.getNombre());
@@ -105,16 +115,24 @@ public class UsuarioService implements IUsuarioService {
     }
 
     @Override
+    @Transactional
     public void deleteUsuario(Long id) {
-        // Buscar la usuario a eliminar
-        Optional<Usuario> usuarioOpt = usuarioRepository.findById(id);
-        if (usuarioOpt.isEmpty()) {
-            throw new RuntimeException("Usuario no encontrado");
-        }
-        Usuario usuario = usuarioOpt.get();
-
+        Usuario usuario = usuarioRepository.bloquearParaGestion(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+        verificarGestion(usuario.getRol());
         usuario.setDeleted(true);
+    }
 
+    private static void verificarGestion(Rol rol) {
+        if (esVendedor() && rol != Rol.CLIENTE) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes gestionar cuentas de cliente.");
+        }
+    }
+
+    private static boolean esVendedor() {
+        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
+        return autenticacion != null && autenticacion.getAuthorities().stream()
+                .anyMatch(autoridad -> "ROLE_VENDEDOR".equals(autoridad.getAuthority()));
     }
 
     // Agregar favorito

@@ -20,25 +20,25 @@ public class PesoController {
     }
 
     @PostMapping
-    public ResponseEntity<Peso> crearPeso(@RequestBody PesoDTO pesoDTO) {
+    public ResponseEntity<PesoDTO> crearPeso(@RequestBody PesoDTO pesoDTO) {
         Peso pesoARetornar = pesoService.createPeso(pesoDTO);
         if (pesoARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(pesoARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(PesoDTO.desde(pesoARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Peso>> traerTodos() {
-        return ResponseEntity.ok(pesoService.searchAll());
+    public ResponseEntity<List<PesoDTO>> traerTodos() {
+        return ResponseEntity.ok(pesoService.searchAll().stream().map(PesoDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Peso> buscarPesoPorId(@PathVariable Long id) {
+    public ResponseEntity<PesoDTO> buscarPesoPorId(@PathVariable Long id) {
         Optional<Peso> peso = pesoService.searchForId(id);
         if (peso.isPresent()) {
-            return ResponseEntity.ok(peso.get());
+            return ResponseEntity.ok(PesoDTO.desde(peso.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }

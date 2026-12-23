@@ -1,6 +1,7 @@
 package com.grupo8.petshop.controller;
 
 import com.grupo8.petshop.dto.entidades.ProductoDTO;
+import com.grupo8.petshop.dto.entidades.ProductoResponseDTO;
 import com.grupo8.petshop.entity.Producto;
 import com.grupo8.petshop.service.IProductoService;
 import org.springframework.http.HttpStatus;
@@ -20,35 +21,35 @@ public class ProductoController {
     }
 
     @PostMapping
-    public ResponseEntity<Producto> crearProducto(@RequestBody ProductoDTO productoDTO) {
+    public ResponseEntity<ProductoResponseDTO> crearProducto(@RequestBody ProductoDTO productoDTO) {
         Producto productoARetornar = productoService.createProducto(productoDTO);
         if (productoARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(productoARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(ProductoResponseDTO.desde(productoARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Producto>> traerTodos() {
-        return ResponseEntity.ok(productoService.searchAll());
+    public ResponseEntity<List<ProductoResponseDTO>> traerTodos() {
+        return ResponseEntity.ok(productoService.searchAll().stream().map(ProductoResponseDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Producto> buscarProductoPorId(@PathVariable Long id) {
+    public ResponseEntity<ProductoResponseDTO> buscarProductoPorId(@PathVariable Long id) {
         Optional<Producto> producto = productoService.searchForId(id);
         if (producto.isPresent()) {
-            return ResponseEntity.ok(producto.get());
+            return ResponseEntity.ok(ProductoResponseDTO.desde(producto.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<Producto>> searchProductos(@RequestParam String nombre) {
+    public ResponseEntity<List<ProductoResponseDTO>> searchProductos(@RequestParam String nombre) {
         nombre = nombre.trim();
         List<Producto> productos = productoService.searchNombre(nombre);
-        return new ResponseEntity<>(productos, HttpStatus.OK);
+        return ResponseEntity.ok(productos.stream().map(ProductoResponseDTO::desde).toList());
     }
 
     @PutMapping("/{id}")

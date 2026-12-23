@@ -20,25 +20,25 @@ public class EspecieController {
     }
 
     @PostMapping
-    public ResponseEntity<Especie> crearEspecie(@RequestBody EspecieDTO especieDTO) {
+    public ResponseEntity<EspecieDTO> crearEspecie(@RequestBody EspecieDTO especieDTO) {
         Especie especieARetornar = especieService.createEspecie(especieDTO);
         if (especieARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(especieARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(EspecieDTO.desde(especieARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Especie>> traerTodos() {
-        return ResponseEntity.ok(especieService.searchAll());
+    public ResponseEntity<List<EspecieDTO>> traerTodos() {
+        return ResponseEntity.ok(especieService.searchAll().stream().map(EspecieDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Especie> buscarEspeciePorId(@PathVariable Long id) {
+    public ResponseEntity<EspecieDTO> buscarEspeciePorId(@PathVariable Long id) {
         Optional<Especie> especie = especieService.searchForId(id);
         if (especie.isPresent()) {
-            return ResponseEntity.ok(especie.get());
+            return ResponseEntity.ok(EspecieDTO.desde(especie.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }

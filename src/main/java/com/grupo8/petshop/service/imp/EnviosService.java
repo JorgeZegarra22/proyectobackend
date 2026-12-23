@@ -23,11 +23,22 @@ public class EnviosService {
     private final IDetallePedidoRepository detalles;
 
     @Transactional(readOnly = true)
-    public Page<PedidoEnvioDTO> consultar(Pageable pageable, boolean enCamino) {
+    public Page<PedidoEnvioDTO> consultar(Pageable pageable, boolean enCamino, ModoEntrega modo) {
         var estados = enCamino ? List.of(EstadoPedido.EN_CAMINO)
-                : List.of(EstadoPedido.PENDIENTE, EstadoPedido.PAGADO, EstadoPedido.EN_PREPARACION);
+                : List.of(EstadoPedido.PAGADO, EstadoPedido.EN_PREPARACION);
         var progreso = enCamino ? ProgresoEntrega.EN_CAMINO : ProgresoEntrega.EN_ESPERA;
-        var pagina = pedidos.consultarPendientesDeEnvio(ModoEntrega.ENVIO, estados, progreso, pageable);
+        return conItems(pedidos.consultarPendientesDeEnvio(enCamino ? ModoEntrega.ENVIO : modo, estados, progreso, pageable));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PedidoEnvioDTO> gestion(Pageable pageable, String texto, EstadoPedido estado) {
+        String q = texto.strip();
+        String id = q.replaceFirst("^#", "");
+        Long numero = id.matches("[0-9]{1,18}") ? Long.valueOf(id) : null;
+        return conItems(pedidos.consultarGestion(estado, q, numero, pageable));
+    }
+
+    private Page<PedidoEnvioDTO> conItems(Page<PedidoEnvioDTO> pagina) {
         if (pagina.isEmpty()) {
             return pagina;
         }

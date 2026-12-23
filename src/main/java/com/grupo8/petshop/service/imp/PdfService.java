@@ -9,7 +9,7 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfPCell;
 import org.springframework.stereotype.Service;
 
-import java.net.URL;
+import org.springframework.core.io.ClassPathResource;
 
 import java.io.ByteArrayOutputStream;
 import java.util.List;
@@ -33,15 +33,10 @@ public class PdfService {
             Font normalFont = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL, BaseColor.BLACK);
             Font tablaHeaderFont = new Font(Font.FontFamily.HELVETICA, 12, Font.BOLD, BaseColor.WHITE);
 
-            // Logo
-            try {
-                Image logo = Image.getInstance(new URL("https://res.cloudinary.com/ddtz2boqw/image/upload/v1745529309/dbjxdgsikqwgftwivc96.png"));
-                logo.scaleToFit(120, 60);
-                logo.setAlignment(Element.ALIGN_LEFT);
-                document.add(logo);
-            } catch (Exception e) {
-                // Si no se carga el logo, no pasa nada
-            }
+            Image logo = Image.getInstance(new ClassPathResource("petpatas-logo.png").getContentAsByteArray());
+            logo.scaleToFit(170, 64);
+            logo.setAlignment(Element.ALIGN_LEFT);
+            document.add(logo);
 
             // Título
             Paragraph titulo = new Paragraph("Comprobante de Pago", tituloFont);
@@ -51,10 +46,9 @@ public class PdfService {
 
             // Datos de la tienda
             Paragraph tiendaInfo = new Paragraph(
-                    "Yoshi Pets - Petshop Comas\n" +
+                    "PetPatas - Petshop Comas\n" +
                             "Dirección: Arica 427, Comas 15313, Lima\n" +
-                            "Teléfono:  955 536 219\n" +
-                            "Email: yoshipets@gmail.com\n",
+                            "Teléfono:  955 536 219\n",
                     normalFont
             );
             tiendaInfo.setAlignment(Element.ALIGN_CENTER);
@@ -121,7 +115,7 @@ public class PdfService {
             document.add(tabla);
 
             // Pie de página o notas
-            Paragraph nota = new Paragraph("Gracias por su compra en Yoshi Pets. ¡Esperamos verlo pronto!", normalFont);
+            Paragraph nota = new Paragraph("Gracias por su compra en PetPatas. ¡Esperamos verlo pronto!", normalFont);
             nota.setSpacingBefore(30);
             nota.setAlignment(Element.ALIGN_CENTER);
             document.add(nota);

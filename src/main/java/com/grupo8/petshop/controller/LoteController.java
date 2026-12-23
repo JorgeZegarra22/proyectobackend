@@ -3,6 +3,11 @@ package com.grupo8.petshop.controller;
 import com.grupo8.petshop.dto.entidades.LoteDTO;
 import com.grupo8.petshop.entity.Lote;
 import com.grupo8.petshop.service.ILoteService;
+import com.grupo8.petshop.util.Paginacion;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,8 +35,10 @@ public class LoteController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Lote>> traerTodos() {
-        return ResponseEntity.ok(loteService.searchAll());
+    public PagedModel<Lote> traerTodos(
+            @PageableDefault(size = Paginacion.TAMANO_PREDETERMINADO) Pageable pageable) {
+        var pagina = Paginacion.limitar(pageable).withSort(Sort.by(Sort.Direction.DESC, "loteId"));
+        return new PagedModel<>(loteService.searchAll(pagina));
     }
 
     @GetMapping("/{id}")

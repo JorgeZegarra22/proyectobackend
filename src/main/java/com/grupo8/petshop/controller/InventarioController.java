@@ -5,6 +5,8 @@ import com.grupo8.petshop.dto.entidades.PedidoEnvioDTO;
 import com.grupo8.petshop.service.imp.EnviosService;
 import com.grupo8.petshop.repository.ILoteRepository;
 import com.grupo8.petshop.util.Paginacion;
+import com.grupo8.petshop.util.EstadoPedido;
+import com.grupo8.petshop.util.ModoEntrega;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -60,11 +62,19 @@ public class InventarioController {
         }
     }
 
+    @GetMapping("/pedido/gestion")
+    public PagedModel<PedidoEnvioDTO> gestion(@RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) EstadoPedido estado,
+            @PageableDefault(size = Paginacion.TAMANO_PREDETERMINADO) Pageable pageable) {
+        return new PagedModel<>(envios.gestion(Paginacion.limitar(pageable), q, estado));
+    }
+
     @GetMapping("/pedido/envios")
     public PagedModel<PedidoEnvioDTO> consultarEnvios(
             @RequestParam(defaultValue = "false") boolean enCamino,
+            @RequestParam(required = false) ModoEntrega modo,
             @PageableDefault(size = Paginacion.TAMANO_PREDETERMINADO) Pageable pageable) {
-        return new PagedModel<>(envios.consultar(Paginacion.limitar(pageable), enCamino));
+        return new PagedModel<>(envios.consultar(Paginacion.limitar(pageable), enCamino, modo));
     }
 
     public record CambioStock(@NotNull @PositiveOrZero Integer stockAnterior,

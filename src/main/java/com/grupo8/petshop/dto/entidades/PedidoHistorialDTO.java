@@ -20,6 +20,7 @@ public class PedidoHistorialDTO {
     private ModoEntrega modoEntrega;
     private Float montoTotal;
     private MetodoPago metodoPago;
+    private EstadoPago estadoPago;
     private EstadoPedido estadoPedido;
     private String tiempoEstimadoEntrega;
     private String numeroSeguimiento;

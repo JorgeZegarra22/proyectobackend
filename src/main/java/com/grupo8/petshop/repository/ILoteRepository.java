@@ -18,6 +18,10 @@ import java.util.List;
 
 @Repository
 public interface ILoteRepository extends JpaRepository<Lote, Long> {
+    @Modifying
+    @Query("update Lote l set l.stock = l.stock + :cantidad where l.loteId = :id")
+    int devolverReserva(@Param("id") Long id, @Param("cantidad") int cantidad);
+
     List<Lote> findByCompra(Compra compra);
     List<Lote> findByVariante(Variante variante);
     List<Lote> findByVarianteAndIsDeletedFalse(Variante variante);

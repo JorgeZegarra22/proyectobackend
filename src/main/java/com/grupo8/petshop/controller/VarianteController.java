@@ -3,6 +3,7 @@ package com.grupo8.petshop.controller;
 import com.grupo8.petshop.dto.utils.VarianteConDemandaDTO;
 import com.grupo8.petshop.dto.utils.VarianteConStockDTO;
 import com.grupo8.petshop.dto.entidades.VarianteDTO;
+import com.grupo8.petshop.dto.entidades.VarianteResponseDTO;
 import com.grupo8.petshop.entity.Variante;
 import com.grupo8.petshop.service.IVarianteService;
 import org.springframework.http.HttpStatus;
@@ -22,34 +23,34 @@ public class VarianteController {
     }
 
     @PostMapping
-    public ResponseEntity<Variante> crearVariante(@RequestBody VarianteDTO varianteDTO) {
+    public ResponseEntity<VarianteResponseDTO> crearVariante(@RequestBody VarianteDTO varianteDTO) {
         Variante varianteARetornar = varianteService.createVariante(varianteDTO);
         if (varianteARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(varianteARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(VarianteResponseDTO.desde(varianteARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Variante>> traerTodos() {
-        return ResponseEntity.ok(varianteService.searchAll());
+    public ResponseEntity<List<VarianteResponseDTO>> traerTodos() {
+        return ResponseEntity.ok(varianteService.searchAll().stream().map(VarianteResponseDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Variante> buscarVariantePorId(@PathVariable Long id) {
+    public ResponseEntity<VarianteResponseDTO> buscarVariantePorId(@PathVariable Long id) {
         Optional<Variante> variante = varianteService.searchForId(id);
         if (variante.isPresent()) {
-            return ResponseEntity.ok(variante.get());
+            return ResponseEntity.ok(VarianteResponseDTO.desde(variante.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
     }
 
     @GetMapping("/producto/{productoId}")
-    public ResponseEntity<List<Variante>> getVariantesByProducto(@PathVariable Long productoId) {
+    public ResponseEntity<List<VarianteResponseDTO>> getVariantesByProducto(@PathVariable Long productoId) {
         List<Variante> variantes = varianteService.searchByProducto(productoId);
-        return ResponseEntity.ok(variantes);
+        return ResponseEntity.ok(variantes.stream().map(VarianteResponseDTO::desde).toList());
     }
 
     @PutMapping("/{id}")

@@ -100,6 +100,9 @@ public class PedidoService implements IPedidoService {
 
     private void aplicarEstado(Pedido pedido, EstadoPedido destino, String seguimiento, String operador) {
         var anterior = EstadoPedido.actual(pedido.getEstadoPedido(), pedido.getProgresoEntrega());
+        if (destino == EstadoPedido.PAGADO || pedido.getEstadoPago() == com.grupo8.petshop.util.EstadoPago.PENDIENTE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo Stripe puede confirmar o cerrar este pago.");
+        }
         if (anterior != destino && !transicionValida(anterior, destino, pedido.getModoEntrega())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El pedido cambió o la transición no está permitida.");
         }
@@ -146,7 +149,7 @@ public class PedidoService implements IPedidoService {
         if (actual == EstadoPedido.ENTREGADO || actual == EstadoPedido.CANCELADO) return false;
         if (destino == EstadoPedido.CANCELADO) return true;
         return switch (actual) {
-            case PENDIENTE -> destino == EstadoPedido.PAGADO || destino == EstadoPedido.EN_PREPARACION;
+            case PENDIENTE -> destino == EstadoPedido.EN_PREPARACION;
             case PAGADO -> destino == EstadoPedido.EN_PREPARACION || (modo == ModoEntrega.ENVIO && destino == EstadoPedido.EN_CAMINO);
             case EN_PREPARACION -> modo == ModoEntrega.ENVIO ? destino == EstadoPedido.EN_CAMINO : destino == EstadoPedido.ENTREGADO;
             case EN_CAMINO -> destino == EstadoPedido.ENTREGADO;
@@ -185,6 +188,9 @@ public class PedidoService implements IPedidoService {
                 .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
 
         List<DetallePedido> detalles = detallePedidoRepository.findByPedido(pedido);
+        if (pedido.getEstadoPago() != null && pedido.getEstadoPago() != com.grupo8.petshop.util.EstadoPago.PAGADO) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El pago aún no está confirmado");
+        }
         byte[] pdfBytes = pdfService.generarComprobantePDF(pedido, detalles);
 
         HttpHeaders headers = new HttpHeaders();
@@ -212,6 +218,7 @@ public class PedidoService implements IPedidoService {
                 .modoEntrega(pedido.getModoEntrega())
                 .montoTotal(pedido.getMontoTotal())
                 .metodoPago(pedido.getMetodoPago())
+                .estadoPago(pedido.getEstadoPago())
                 .estadoPedido(EstadoPedido.actual(pedido.getEstadoPedido(), pedido.getProgresoEntrega()))
                 .numeroSeguimiento(pedido.getNumeroSeguimiento())
                 .repartidorAsignado(pedido.getRepartidorId() != null)

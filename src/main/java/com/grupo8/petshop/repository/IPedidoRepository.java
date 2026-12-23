@@ -28,6 +28,12 @@ public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("select p from Pedido p where p.pedidoId = :id")
     Optional<Pedido> bloquearPorId(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Pedido p where p.stripeSessionId = :sesion")
+    Optional<Pedido> bloquearSesion(@Param("sesion") String sesion);
+
+    Optional<Pedido> findByStripeSessionIdAndUsuarioCorreo(String sessionId, String correo);
+
     boolean existsByPedidoIdAndUsuarioCorreoAndEstadoPedidoAndRepartidorIdIsNotNull(
             Long id, String correo, EstadoPedido estado);
 
@@ -39,18 +45,36 @@ public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
 
     String FILTRO_ENVIOS = """
             from Pedido p join p.usuario u
-            where p.modoEntrega = :modo and p.estadoPedido in :estados
+            where (p.estadoPago is null or p.estadoPago = com.grupo8.petshop.util.EstadoPago.PAGADO)
+              and (:modo is null or p.modoEntrega = :modo) and p.estadoPedido in :estados
               and (p.progresoEntrega is null or p.progresoEntrega = :progreso)
             """;
 
     @Query(value = """
             select new com.grupo8.petshop.dto.entidades.PedidoEnvioDTO(
-                p.pedidoId, u.nombre, u.correo, p.fechaRegistro, p.montoTotal, p.estadoPedido, p.direccionEnvio, p.numeroSeguimiento, p.repartidorId)
+                p.pedidoId, u.nombre, u.correo, p.fechaRegistro, p.montoTotal, p.estadoPedido, p.direccionEnvio, p.numeroSeguimiento, p.repartidorId,
+                p.modoEntrega, p.metodoPago, p.estadoPago, p.tiempoEstimadoEntrega)
             """ + FILTRO_ENVIOS + "order by p.fechaRegistro, p.pedidoId",
             countQuery = "select count(p) " + FILTRO_ENVIOS)
     Page<PedidoEnvioDTO> consultarPendientesDeEnvio(@Param("modo") ModoEntrega modo,
             @Param("estados") List<EstadoPedido> estados, @Param("progreso") ProgresoEntrega progreso,
             Pageable pageable);
+
+    String FILTRO_GESTION = """
+            from Pedido p join p.usuario u
+            where (:estado is null or p.estadoPedido = :estado)
+              and (:q = '' or p.pedidoId = :numero or locate(lower(:q), lower(u.nombre)) > 0
+                   or locate(lower(:q), lower(u.correo)) > 0)
+            """;
+
+    @Query(value = """
+            select new com.grupo8.petshop.dto.entidades.PedidoEnvioDTO(
+                p.pedidoId, u.nombre, u.correo, p.fechaRegistro, p.montoTotal, p.estadoPedido, p.direccionEnvio, p.numeroSeguimiento, p.repartidorId,
+                p.modoEntrega, p.metodoPago, p.estadoPago, p.tiempoEstimadoEntrega)
+            """ + FILTRO_GESTION + "order by p.fechaRegistro desc, p.pedidoId desc",
+            countQuery = "select count(p) " + FILTRO_GESTION)
+    Page<PedidoEnvioDTO> consultarGestion(@Param("estado") EstadoPedido estado,
+            @Param("q") String q, @Param("numero") Long numero, Pageable pageable);
 
     List<Pedido> findByUsuario(Usuario usuario);
 
@@ -65,7 +89,7 @@ public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
     Long countByFechaRegistroBetween(LocalDateTime start, LocalDateTime end);
 
     // DetallePedidoRepository
-    @Query("SELECT dp.producto.nombre, SUM(dp.cantidad) as total FROM DetallePedido dp GROUP BY dp.producto ORDER BY total DESC")
+    @Query("SELECT dp.producto.nombre, SUM(dp.cantidad) as total FROM DetallePedido dp WHERE (dp.pedido.estadoPago IS NULL OR dp.pedido.estadoPago = com.grupo8.petshop.util.EstadoPago.PAGADO) GROUP BY dp.producto ORDER BY total DESC")
     List<Object[]> findTopProductosVendidos();
 
     // HistorialInteraccionRepository
@@ -82,7 +106,7 @@ public interface IPedidoRepository extends JpaRepository<Pedido, Long> {
     List<Object[]> countPedidosByEstadoBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
 
-    @Query("SELECT SUM(p.montoTotal) FROM Pedido p WHERE p.estadoPedido IN :estados AND p.fechaRegistro BETWEEN :start AND :end")
+    @Query("SELECT SUM(p.montoTotal) FROM Pedido p WHERE (p.estadoPago IS NULL OR p.estadoPago = com.grupo8.petshop.util.EstadoPago.PAGADO) AND p.estadoPedido IN :estados AND p.fechaRegistro BETWEEN :start AND :end")
     Float sumMontoTotalByEstadoBetween(@Param("estados") List<EstadoPedido> estados,
                                        @Param("start") LocalDateTime start,
                                        @Param("end") LocalDateTime end);

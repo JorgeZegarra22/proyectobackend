@@ -1,5 +1,6 @@
 package com.grupo8.petshop.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.grupo8.petshop.util.Rol;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -31,6 +32,7 @@ public class Usuario {
     private String correo;
 
     @Column(nullable = false)
+    @JsonIgnore
     private String contrasena;
 
     @Enumerated(EnumType.STRING)
@@ -38,15 +40,18 @@ public class Usuario {
     private Rol rol; //CLIENTE, ADMIN
 
     @Column(nullable = true)
+    @JsonIgnore
     private String codigoVerificacion;
 
     @Column(nullable = false)
     private Boolean verificado = false;
 
     @Column(nullable = true)
+    @JsonIgnore
     private String refreshToken;
 
     @Column(nullable = true)
+    @JsonIgnore
     private Date refreshTokenExpiry;
 
     @Column(nullable = true)

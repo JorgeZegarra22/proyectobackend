@@ -9,6 +9,8 @@ import com.grupo8.petshop.repository.ILoteRepository;
 import com.grupo8.petshop.repository.IVarianteRepository;
 import com.grupo8.petshop.service.ILoteService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -57,6 +59,11 @@ public class LoteService implements ILoteService {
         return loteRepository.findAll();
     }
 
+
+    @Override
+    public Page<Lote> searchAll(Pageable pageable) {
+        return loteRepository.findAll(pageable);
+    }
 
     @Override
     public List<Lote> searchByVariante(Long varianteId) {

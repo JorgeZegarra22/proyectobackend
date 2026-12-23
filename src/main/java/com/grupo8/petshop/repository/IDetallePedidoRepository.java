@@ -25,6 +25,7 @@ SELECT new com.grupo8.petshop.dto.utils.ProductoMasVendidoDTO(
 )
 FROM DetallePedido p
 WHERE p.pedido.fechaRegistro BETWEEN :start AND :end
+AND (p.pedido.estadoPago IS NULL OR p.pedido.estadoPago = com.grupo8.petshop.util.EstadoPago.PAGADO)
 GROUP BY p.producto.productoId, p.producto.nombre, p.producto.categoria.nombre
 ORDER BY SUM(p.cantidad) DESC
 """)
@@ -41,6 +42,7 @@ SELECT new com.grupo8.petshop.dto.utils.VentasProductoDTO(
 )
 FROM DetallePedido p
 WHERE p.pedido.fechaRegistro BETWEEN :start AND :end
+AND (p.pedido.estadoPago IS NULL OR p.pedido.estadoPago = com.grupo8.petshop.util.EstadoPago.PAGADO)
 GROUP BY p.producto.productoId, p.producto.nombre, p.producto.categoria.nombre
 ORDER BY SUM(p.subtotal) DESC
 """)

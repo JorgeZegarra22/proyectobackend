@@ -20,25 +20,25 @@ public class CategoriaController {
     }
 
     @PostMapping
-    public ResponseEntity<Categoria> crearCategoria(@RequestBody CategoriaDTO categoriaDTO) {
+    public ResponseEntity<CategoriaDTO> crearCategoria(@RequestBody CategoriaDTO categoriaDTO) {
         Categoria categoriaARetornar = categoriaService.createCategoria(categoriaDTO);
         if (categoriaARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(categoriaARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(CategoriaDTO.desde(categoriaARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Categoria>> traerTodos() {
-        return ResponseEntity.ok(categoriaService.searchAll());
+    public ResponseEntity<List<CategoriaDTO>> traerTodos() {
+        return ResponseEntity.ok(categoriaService.searchAll().stream().map(CategoriaDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Categoria> buscarCategoriaPorId(@PathVariable Long id) {
+    public ResponseEntity<CategoriaDTO> buscarCategoriaPorId(@PathVariable Long id) {
         Optional<Categoria> categoria = categoriaService.searchForId(id);
         if (categoria.isPresent()) {
-            return ResponseEntity.ok(categoria.get());
+            return ResponseEntity.ok(CategoriaDTO.desde(categoria.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }

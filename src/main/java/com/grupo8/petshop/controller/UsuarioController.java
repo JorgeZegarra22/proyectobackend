@@ -3,9 +3,12 @@ package com.grupo8.petshop.controller;
 import com.grupo8.petshop.dto.entidades.UsuarioDTO;
 import com.grupo8.petshop.entity.Usuario;
 import com.grupo8.petshop.service.IUsuarioService;
+import com.grupo8.petshop.util.Rol;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +37,13 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.searchAll());
     }
 
+    @GetMapping("/roles")
+    public List<Rol> rolesAsignables(Authentication autenticacion) {
+        boolean administrador = autenticacion.getAuthorities().stream()
+                .anyMatch(autoridad -> "ROLE_ADMIN".equals(autoridad.getAuthority()));
+        return administrador ? List.of(Rol.values()) : List.of(Rol.CLIENTE);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Usuario> buscarUsuarioPorId(@PathVariable Long id) {
         Optional<Usuario> usuario = usuarioService.searchForId(id);
@@ -49,6 +59,8 @@ public class UsuarioController {
         try {
             usuarioService.updateUsuario(id, usuarioDTO);
             return ResponseEntity.ok("{\"message\": \"Usuario modificada\"}");
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (RuntimeException e) {
             return new ResponseEntity<>("{\"message\": \"" + e.getMessage() + "\"}", HttpStatus.NOT_FOUND);
         }

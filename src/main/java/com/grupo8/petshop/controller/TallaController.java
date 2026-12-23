@@ -20,25 +20,25 @@ public class TallaController {
     }
 
     @PostMapping
-    public ResponseEntity<Talla> crearTalla(@RequestBody TallaDTO tallaDTO) {
+    public ResponseEntity<TallaDTO> crearTalla(@RequestBody TallaDTO tallaDTO) {
         Talla tallaARetornar = tallaService.createTalla(tallaDTO);
         if (tallaARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(tallaARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(TallaDTO.desde(tallaARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Talla>> traerTodos() {
-        return ResponseEntity.ok(tallaService.searchAll());
+    public ResponseEntity<List<TallaDTO>> traerTodos() {
+        return ResponseEntity.ok(tallaService.searchAll().stream().map(TallaDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Talla> buscarTallaPorId(@PathVariable Long id) {
+    public ResponseEntity<TallaDTO> buscarTallaPorId(@PathVariable Long id) {
         Optional<Talla> talla = tallaService.searchForId(id);
         if (talla.isPresent()) {
-            return ResponseEntity.ok(talla.get());
+            return ResponseEntity.ok(TallaDTO.desde(talla.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }

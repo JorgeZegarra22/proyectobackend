@@ -1,5 +1,5 @@
 package com.grupo8.petshop.util;
 
 public enum MetodoPago {
-    DEBITO, CREDITO
+    DEBITO, CREDITO, STRIPE
 }

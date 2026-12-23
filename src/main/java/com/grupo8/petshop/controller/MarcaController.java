@@ -20,25 +20,25 @@ public class MarcaController {
     }
 
     @PostMapping
-    public ResponseEntity<Marca> crearMarca(@RequestBody MarcaDTO marcaDTO) {
+    public ResponseEntity<MarcaDTO> crearMarca(@RequestBody MarcaDTO marcaDTO) {
         Marca marcaARetornar = marcaService.createMarca(marcaDTO);
         if (marcaARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(marcaARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(MarcaDTO.desde(marcaARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Marca>> traerTodos() {
-        return ResponseEntity.ok(marcaService.searchAll());
+    public ResponseEntity<List<MarcaDTO>> traerTodos() {
+        return ResponseEntity.ok(marcaService.searchAll().stream().map(MarcaDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Marca> buscarMarcaPorId(@PathVariable Long id) {
+    public ResponseEntity<MarcaDTO> buscarMarcaPorId(@PathVariable Long id) {
         Optional<Marca> marca = marcaService.searchForId(id);
         if (marca.isPresent()) {
-            return ResponseEntity.ok(marca.get());
+            return ResponseEntity.ok(MarcaDTO.desde(marca.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }

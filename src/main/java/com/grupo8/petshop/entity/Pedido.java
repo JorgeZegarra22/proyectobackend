@@ -12,7 +12,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.Map;
+import com.grupo8.petshop.util.EstadoPago;
 
 @Entity
 @Table(name = "PEDIDO", uniqueConstraints = @UniqueConstraint(
@@ -48,7 +49,33 @@ public class Pedido {
     private ModoEntrega modoEntrega; // ENVIO, RETIRO
 
     @Enumerated(EnumType.STRING)
-    private MetodoPago metodoPago; // DEBITO, CREDITO, etc.
+    private MetodoPago metodoPago;
+
+    @JsonIgnore
+    @Column(name = "stripe_session_id", unique = true)
+    private String stripeSessionId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 24)
+    private EstadoPago estadoPago;
+
+    @JsonIgnore
+    @Column(columnDefinition = "TEXT")
+    private String checkoutUrl;
+
+    @JsonIgnore
+    private Long importeCentimos;
+
+    @JsonIgnore
+    @Column(length = 64)
+    private String solicitudHash;
+
+    @JsonIgnore
+    @ElementCollection
+    @CollectionTable(name = "reserva_checkout", joinColumns = @JoinColumn(name = "pedido_id"))
+    @MapKeyColumn(name = "lote_id")
+    @Column(name = "unidades")
+    private Map<Long, Integer> reservas;
 
     @Enumerated(EnumType.STRING)
     private EstadoPedido estadoPedido;

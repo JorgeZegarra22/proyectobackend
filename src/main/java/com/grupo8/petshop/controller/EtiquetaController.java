@@ -20,25 +20,25 @@ public class EtiquetaController {
     }
 
     @PostMapping
-    public ResponseEntity<Etiqueta> crearEtiqueta(@RequestBody EtiquetaDTO etiquetaDTO) {
+    public ResponseEntity<EtiquetaDTO> crearEtiqueta(@RequestBody EtiquetaDTO etiquetaDTO) {
         Etiqueta etiquetaARetornar = etiquetaService.createEtiqueta(etiquetaDTO);
         if (etiquetaARetornar == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } else {
-            return ResponseEntity.status(HttpStatus.CREATED).body(etiquetaARetornar);
+            return ResponseEntity.status(HttpStatus.CREATED).body(EtiquetaDTO.desde(etiquetaARetornar));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<Etiqueta>> traerTodos() {
-        return ResponseEntity.ok(etiquetaService.searchAll());
+    public ResponseEntity<List<EtiquetaDTO>> traerTodos() {
+        return ResponseEntity.ok(etiquetaService.searchAll().stream().map(EtiquetaDTO::desde).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Etiqueta> buscarEtiquetaPorId(@PathVariable Long id) {
+    public ResponseEntity<EtiquetaDTO> buscarEtiquetaPorId(@PathVariable Long id) {
         Optional<Etiqueta> etiqueta = etiquetaService.searchForId(id);
         if (etiqueta.isPresent()) {
-            return ResponseEntity.ok(etiqueta.get());
+            return ResponseEntity.ok(EtiquetaDTO.desde(etiqueta.get()));
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
